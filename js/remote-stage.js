@@ -270,35 +270,87 @@ function remoteUI(redrawQR) {
   if (redrawQR) remoteQR(u.qr, REMOTE.url);
 }
 
+// ---------- QR в стиле Dot Waves ----------
+// Модули — круглые точки (как поле точек), светлые на графите; «глаза» скруглённые, центр — красный NL.
+// Светлое на тёмном читают камеры iPhone и Android; поле вокруг (3 модуля) — тот же графит.
+const QR_STYLE = { bg: "#0F0F0F", dot: "#FFFFFF", eye: "#FFFFFF", eyeCore: "#F7343D", quiet: 3, r: 0.43 };
+
+function remoteQRSvg(url, st = QR_STYLE) {
+  const q = qrcode(0, "Q");                    // запас по ошибкам: точки меньше квадратов
+  q.addData(url);
+  q.make();
+  const n = q.getModuleCount(), m = st.quiet, size = n + m * 2;
+  const inEye = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+  let dots = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    if (!q.isDark(r, c) || inEye(r, c)) continue;
+    dots += `<circle cx="${c + m + 0.5}" cy="${r + m + 0.5}" r="${st.r}"/>`;
+  }
+  const eye = (r0, c0) => {
+    const x = c0 + m, y = r0 + m;
+    return `<rect x="${x + 0.5}" y="${y + 0.5}" width="6" height="6" rx="1.7" fill="none" stroke="${st.eye}" stroke-width="1"/>` +
+      `<rect x="${x + 2}" y="${y + 2}" width="3" height="3" rx="0.9" fill="${st.eyeCore}"/>`;
+  };
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="geometricPrecision" style="display:block;width:100%;height:auto">` +
+    `<rect width="${size}" height="${size}" fill="${st.bg}"/>` +
+    `<g fill="${st.dot}">${dots}</g>${eye(0, 0)}${eye(0, n - 7)}${eye(n - 7, 0)}</svg>`;
+}
+
 function remoteQR(box, url) {
   box.innerHTML = "";
   if (!url) return;
   if (typeof qrcode !== "function") { box.textContent = "QR не загрузился (нет интернета) — вбей ссылку руками"; return; }
-  const q = qrcode(0, "M");
-  q.addData(url);
-  q.make();
-  box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
-  const svg = box.querySelector("svg");
-  if (svg) { svg.style.width = "100%"; svg.style.height = "auto"; svg.style.background = "#fff"; svg.style.borderRadius = "6px"; }
+  box.innerHTML = remoteQRSvg(url);
 }
 
-// QR крупно на холсте — чтобы гости отсканировали с экрана проектора
+// логотип NL красным (те же контуры, что в рамке фотобудки)
+function remoteLogoSvg() {
+  return `<svg class="nl" xmlns="http://www.w3.org/2000/svg" style="display:block;height:100%;width:auto;overflow:visible">` +
+    `<g fill="${NL_RED}">${NL_LOGO_PATHS.map(d => `<path d="${d}"/>`).join("")}</g></svg>`;
+}
+
+// QR крупно на холсте — чтобы гости отсканировали с экрана проектора. Плашки как на постерах NAMELESS.
 function remoteShowBigQR(on) {
   let el = document.getElementById("remote-bigqr");
   if (!on) { if (el) el.remove(); return; }
   if (!REMOTE.url) return;
+  if (!document.getElementById("remote-bigqr-css")) {
+    const css = document.createElement("style");
+    css.id = "remote-bigqr-css";
+    css.textContent = `
+      #remote-bigqr{position:fixed;right:28px;bottom:28px;z-index:70;width:236px;background:#0F0F0F;padding:16px 16px 14px;
+        cursor:pointer;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+      #remote-bigqr .top{display:flex;align-items:center;justify-content:space-between;height:22px;margin-bottom:12px}
+      #remote-bigqr .tag{font:900 10px 'Arial Black',Arial,sans-serif;letter-spacing:-.07em;color:#fff;opacity:.55;
+        display:inline-block;transform:scaleX(1.5);transform-origin:right;white-space:nowrap}
+      #remote-bigqr .cap{margin-top:12px;overflow:hidden}
+      #remote-bigqr .cap b{display:block;width:66.7%;transform:scaleX(1.5);transform-origin:left;white-space:nowrap;
+        font:900 19px/1.05 'Arial Black',Arial,sans-serif;letter-spacing:-.07em;color:#fff;text-transform:uppercase}
+      #remote-bigqr .cap span{display:block;width:66.7%;transform:scaleX(1.5);transform-origin:left;white-space:nowrap;
+        margin-top:6px;font:900 9px 'Arial Black',Arial,sans-serif;letter-spacing:-.05em;color:#fff;opacity:.5;text-transform:uppercase}
+      #remote-bigqr .cap span i{font-style:normal;color:${NL_RED};opacity:1}`;
+    document.head.appendChild(css);
+  }
   if (!el) {
     el = document.createElement("div");
     el.id = "remote-bigqr";
-    el.style.cssText = "position:fixed;right:24px;bottom:24px;z-index:70;background:#fff;color:#0F0F0F;padding:14px 14px 10px;border-radius:14px;" +
-      "width:220px;text-align:center;font:700 13px system-ui,-apple-system,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.5);cursor:pointer";
     el.title = "клик — спрятать";
     el.addEventListener("click", () => { remoteShowBigQR(false); if (REMOTE.ui.big) REMOTE.ui.big.checked = false; });
     document.body.appendChild(el);
   }
-  el.innerHTML = `<div class="qr"></div><div style="margin-top:8px">Смотри и снимай с телефона</div>
-    <div style="font-weight:500;font-size:11px;opacity:.7;margin-top:2px">Wi‑Fi этого места · камера телефона</div>`;
+  el.innerHTML = `<div class="top">${remoteLogoSvg()}<span class="tag">DOT WAVES</span></div>
+    <div class="qr"></div>
+    <div class="cap"><b>Смотри и снимай</b><span><i>●</i> Wi‑Fi этого места · наведи камеру</span></div>`;
   remoteQR(el.querySelector(".qr"), REMOTE.url);
+  // растянутый шрифт (×1.5): строку уменьшаем, пока не влезет в ширину плашки
+  el.querySelectorAll(".cap b, .cap span").forEach(line => {
+    const avail = line.parentElement.clientWidth / 1.5;
+    let fs = parseFloat(getComputedStyle(line).fontSize);
+    for (let i = 0; i < 20 && line.scrollWidth > avail + 0.5; i++) { fs *= Math.max(0.8, avail / line.scrollWidth); line.style.fontSize = fs.toFixed(2) + "px"; }
+  });
+  // логотип: viewBox по реальным границам контуров
+  const nl = el.querySelector("svg.nl");
+  try { const b = nl.getBBox(); nl.setAttribute("viewBox", `${b.x} ${b.y} ${b.width} ${b.height}`); } catch (e) {}
 }
 
 function buildRemoteUI() {
