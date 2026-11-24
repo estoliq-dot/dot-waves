@@ -27,11 +27,16 @@ trap cleanup EXIT INT TERM
 
 # 1. сервер страницы (если уже запущен — пользуемся им, не трогаем).
 #    tools/serve.py: запрет кэша (всегда свежий код) + сохранение снимков в ~/NAMELESS 4x4/Dot Waves
-if ! /usr/bin/curl -s -o /dev/null "$URL"; then
+#    Если чужой сервер потом пропал — поднимаем свой (проверка каждые 2 с в цикле ниже).
+ensure_server() {
+  /usr/bin/curl -s -m 1 -o /dev/null "$URL" && return
+  if [ -n "$HTTP_PID" ] && kill -0 "$HTTP_PID" 2>/dev/null; then return; fi
+  echo "сервер страницы не отвечает — запускаю свой"
   "$PY" tools/serve.py "$PORT" >/dev/null 2>&1 &
   HTTP_PID=$!
   for i in $(seq 1 25); do /usr/bin/curl -s -o /dev/null "$URL" && break; sleep 0.2; done
-fi
+}
+ensure_server
 
 # 2. Kinect: мост только если он воткнут
 kinect_present() { /usr/sbin/ioreg -p IOUSB -l 2>/dev/null | grep -qiE "Xbox NUI Camera|Kinect"; }
@@ -63,6 +68,7 @@ open -na "$CHROME" --args \
 # 4. ждём, пока окно открыто; Kinect можно воткнуть и после запуска
 for i in $(seq 1 30); do pgrep -f "user-data-dir=$PROFILE" >/dev/null && break; sleep 0.5; done
 while pgrep -f "user-data-dir=$PROFILE" >/dev/null; do
+  ensure_server
   start_bridge
   if [ -n "$BRIDGE_PID" ] && ! kill -0 "$BRIDGE_PID" 2>/dev/null; then BRIDGE_PID=""; fi
   sleep 2
