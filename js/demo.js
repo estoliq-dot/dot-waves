@@ -1,8 +1,9 @@
 // =====================================================
 // Dot Waves · ПУБЛИЧНОЕ ДЕМО (подключается только в сборке web-demo/, см. tools/build_web.py)
-// Что остаётся: волны, точки, цвета, темп / Tap, своя картинка, камера (люди = препятствия), проектор.
-// Что убрано: макет афиши (код вырезан ещё при сборке), реакция на звук, пресеты, MIDI, Kinect, геймпад,
-//             PNG-секвенция и WebM.
+// Что остаётся: волны, точки, цвета, темп / Tap, своя картинка, камера (люди = препятствия), проектор,
+//               реакция на звук (волна улетает от центра), плеер треков, MIDI в Ableton (движения → ноты).
+// Что убрано: макет афиши (код вырезан ещё при сборке), пресеты, MIDI Clock, Kinect, геймпад, телефоны-пульт
+//             (нужен сервер на Маке сетапа), PNG-секвенция и WebM.
 // Экспорт: MP4 и PNG кадра — 720p, не длиннее 10 с, с водяным знаком.
 // Грузится после sketch.js и до ui-beta.js.
 // =====================================================
@@ -13,7 +14,7 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
   // ---------- без этих разделов панель строится без них ----------
-  window.buildAudioUI = function () {};
+  window.buildRemoteUI = function () {};   // телефоны гостей работают только с сервером на Маке сетапа
   window.buildPresetUI = function () {};
   window.buildGamepadUI = function () {};
   window.buildLayoutUI = function () {};
@@ -110,10 +111,10 @@
     hide($('.beta-pane[data-tab="poster"]'));
     const tabs = $(".beta-tabs"); if (tabs) tabs.style.gridTemplateColumns = `repeat(${tabs.children.length}, 1fr)`;
     // пустые заголовки / «тонкие настройки» от убранных разделов
-    $$(".beta-pane h3").forEach(h => { if (/Реакция на звук|Геймпад/.test(h.textContent)) hide(h); });
+    $$(".beta-pane h3").forEach(h => { if (/Геймпад|Телефоны гостей/.test(h.textContent)) hide(h); });
     $$(".beta-pane details.beta-more").forEach(d => { if (d.children.length <= 1) hide(d); });
     hide($(".beta-presets"));
-    // MIDI, Kinect
+    // MIDI Clock, Kinect (MIDI в Ableton — остаётся)
     hide(rowOf("Tempo Source"));
     const src = $$("select").find(s => [...s.options].some(o => o.value === "webcam-ai"));
     if (src) {
@@ -121,7 +122,7 @@
       if (KINECT.source === "kinect") { src.value = "webcam-ai"; src.dispatchEvent(new Event("change", { bubbles: true })); }
     }
     // чипы верхней строки: остаётся только камера
-    $$("#topbar .chip").forEach(c => { if (!/Камера|Kinect/.test(c.textContent)) hide(c); });
+    $$("#topbar .chip").forEach(c => { if (!/Камера|Kinect|Звук/.test(c.textContent)) hide(c); });
     // экспорт: только MP4 и PNG кадра
     hide(recordBtn.elt);
     hide(sequenceBtn.elt.closest(".row")); hide(rowOf("PNG Export Method"));

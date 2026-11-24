@@ -354,6 +354,7 @@ function remoteShowBigQR(on) {
 }
 
 function buildRemoteUI() {
+  if (!remoteLocal()) return;   // на сайте телефонам не к чему подключаться — раздела нет
   section("Phones (телефоны гостей)");
   const u = REMOTE.ui;
   const on = presetTag(createCheckbox(" Phones on (картинка и фото на телефон)", REMOTE.on).addClass("check").parent(ui), "Phones On");

@@ -43,9 +43,9 @@ else
 fi
 
 # 4. Выкладка сайтов (необязательно): Netlify CLI
-if PATH="$HOME/.local/node/bin:$PATH" command -v netlify >/dev/null 2>&1; then
+if PATH="$HOME/.local/node/bin:/opt/homebrew/bin:/usr/local/bin:$PATH" command -v netlify >/dev/null 2>&1; then
   echo "✓ Netlify CLI — можно ./deploy_web.sh"
 else
-  echo "· Netlify CLI нет — сайты выкладывай с другого Мака (или поставь CLI и сделай netlify login)"
+  echo "· Netlify CLI нет — сайты выкладывай с другого Мака (или: brew install netlify-cli && netlify login)"
 fi
 echo "Готово."

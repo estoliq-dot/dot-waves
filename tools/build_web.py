@@ -3,7 +3,8 @@
 
   mobile.html  (в корне)  — версия для iPhone, всегда выводится из beta.html, руками не править
   web/       — ПОЛНАЯ версия (твоя, секретная ссылка): index.html, beta.html, mobile.html
-  web-demo/  — ПУБЛИЧНОЕ ДЕМО: без макета афиши (код вырезан), звука, пресетов, MIDI, Kinect, геймпада;
+  web-demo/  — ПУБЛИЧНОЕ ДЕМО: без макета афиши (код вырезан), пресетов, MIDI Clock, Kinect, геймпада, пульта;
+               со звуком, плеером треков и MIDI в Ableton;
                экспорт 720p, до 10 с, с водяным знаком (js/demo.js)
 """
 import json, re, shutil, sys, urllib.parse
@@ -212,6 +213,7 @@ def main():
     demo_mobile = add_demo(mobile)
     (demo / "mobile.html").write_text(demo_mobile, encoding="utf-8")
     write_sw(demo, demo_mobile, "demo-1")
+    copy_tracks(demo)
 
     print(f"Готово:\n  полная → {full}  (треков в плеере: {n_tracks})\n  демо   → {demo}")
 

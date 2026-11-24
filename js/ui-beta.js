@@ -170,8 +170,10 @@
 
     // Ритм
     const R = panes.rhythm;
-    R.appendChild(el("h3", "", "Плеер"));
-    items("Player").forEach(n => { if (free(n)) R.appendChild(n); });
+    if (items("Player").length) {
+      R.appendChild(el("h3", "", "Плеер"));
+      items("Player").forEach(n => { if (free(n)) R.appendChild(n); });
+    }
     put(R, el("h3", "", "Темп"), rowByKey("Tempo Source"), rowByKey("Music BPM"), rowByKey("Beat Sync"), checkRow("Metronome click"), TEMPO.statusEl);
     R.appendChild(el("h3", "", "Реакция на звук"));
     items("Audio Reactive").forEach(n => { if (free(n)) R.appendChild(n); });
@@ -189,8 +191,10 @@
     items("Skeleton").forEach(n => { if (free(n)) V.appendChild(n); });
     V.appendChild(el("h3", "", "Геймпад для гостя"));
     items("Gamepad").forEach(n => { if (free(n)) V.appendChild(n); });
-    V.appendChild(el("h3", "", "Телефоны гостей"));
-    items("Phones").forEach(n => { if (free(n)) V.appendChild(n); });
+    if (items("Phones").length) {
+      V.appendChild(el("h3", "", "Телефоны гостей"));
+      items("Phones").forEach(n => { if (free(n)) V.appendChild(n); });
+    }
     V.appendChild(el("h3", "", "MIDI в Ableton"));
     items("MIDI Out").forEach(n => { if (free(n)) V.appendChild(n); });
     V.appendChild(el("h3", "", "Фотобудка"));
