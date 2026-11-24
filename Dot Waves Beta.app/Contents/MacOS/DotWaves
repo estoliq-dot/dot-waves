@@ -1,0 +1,69 @@
+#!/bin/bash
+# NAMELESS 4X4 · Dot Waves Beta — запускатель нового интерфейса (beta.html).
+#   • локальный сервер страницы (http://localhost:8765)
+#   • мост к Kinect — если он воткнут (в том числе после запуска)
+#   • отдельное окно Chrome без вкладок
+# Закрыл окно Dot Waves — сервер и мост останавливаются сами. Лог: ~/Library/Logs/DotWaves.log
+APP="$(cd "$(dirname "$0")/../.." && pwd)"
+DIR="$(dirname "$APP")"                      # папка проекта (где лежит Dot Waves.app)
+LOG="$HOME/Library/Logs/DotWaves.log"
+exec >>"$LOG" 2>&1
+echo "=== $(date '+%F %T') старт: $DIR"
+cd "$DIR" || { osascript -e 'display alert "Dot Waves" message "Не найдена папка проекта рядом с приложением."'; exit 1; }
+
+PORT=8765
+URL="http://localhost:$PORT"
+PAGE="$URL/beta.html"     # бета-интерфейс (обычный — index.html), движок тот же
+PROFILE="$HOME/Library/Application Support/NamelessDotWaves"
+PY=/usr/bin/python3
+HTTP_PID=""; BRIDGE_PID=""
+
+cleanup() {
+  [ -n "$BRIDGE_PID" ] && kill "$BRIDGE_PID" 2>/dev/null
+  [ -n "$HTTP_PID" ] && kill "$HTTP_PID" 2>/dev/null
+  echo "=== $(date '+%F %T') стоп"
+}
+trap cleanup EXIT INT TERM
+
+# 1. сервер страницы (если уже запущен — пользуемся им, не трогаем).
+#    tools/serve.py: запрет кэша (всегда свежий код) + сохранение снимков в ~/NAMELESS 4x4/Dot Waves
+if ! /usr/bin/curl -s -o /dev/null "$URL"; then
+  "$PY" tools/serve.py "$PORT" >/dev/null 2>&1 &
+  HTTP_PID=$!
+  for i in $(seq 1 25); do /usr/bin/curl -s -o /dev/null "$URL" && break; sleep 0.2; done
+fi
+
+# 2. Kinect: мост только если он воткнут
+kinect_present() { /usr/sbin/ioreg -p IOUSB -l 2>/dev/null | grep -qiE "Xbox NUI Camera|Kinect"; }
+bridge_running() { /usr/sbin/lsof -nP -iTCP:8766 -sTCP:LISTEN >/dev/null 2>&1; }
+start_bridge() {
+  if [ -z "$BRIDGE_PID" ] && kinect_present && ! bridge_running; then
+    echo "Kinect найден — запускаю мост"
+    "$PY" -u kinect/kinect_bridge.py &
+    BRIDGE_PID=$!
+  fi
+}
+start_bridge
+
+# 3. окно Dot Waves (отдельный профиль Chrome: пресеты и разрешения хранятся в нём)
+CHROME="/Applications/Google Chrome.app"
+if [ ! -d "$CHROME" ]; then
+  open "$PAGE"
+  osascript -e 'display notification "Chrome не найден — открыл в браузере по умолчанию. Сервер выключится через 6 часов." with title "Dot Waves"'
+  sleep 21600; exit 0
+fi
+open -na "$CHROME" --args \
+  --app="$PAGE" \
+  --user-data-dir="$PROFILE" \
+  --no-first-run --no-default-browser-check \
+  --disable-background-timer-throttling \
+  --disable-renderer-backgrounding \
+  --disable-backgrounding-occluded-windows
+
+# 4. ждём, пока окно открыто; Kinect можно воткнуть и после запуска
+for i in $(seq 1 30); do pgrep -f "user-data-dir=$PROFILE" >/dev/null && break; sleep 0.5; done
+while pgrep -f "user-data-dir=$PROFILE" >/dev/null; do
+  start_bridge
+  if [ -n "$BRIDGE_PID" ] && ! kill -0 "$BRIDGE_PID" 2>/dev/null; then BRIDGE_PID=""; fi
+  sleep 2
+done

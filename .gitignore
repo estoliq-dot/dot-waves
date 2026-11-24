@@ -1,0 +1,19 @@
+# Мусор macOS
+.DS_Store
+
+# Сборка для хостинга — пересобирается ./build_web.sh / ./deploy_web.sh
+web/
+web-demo/
+
+# Привязка к Netlify — своя на каждом Маке (netlify login / link)
+.netlify/
+
+# Старые версии и бэкапы
+_archive/
+
+# Python
+__pycache__/
+*.pyc
+
+# Подпись приложений — своя на каждом Маке, ставит tools/setup_mac.sh
+*.app/Contents/_CodeSignature/

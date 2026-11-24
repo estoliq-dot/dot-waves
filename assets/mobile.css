@@ -1,0 +1,111 @@
+/* =====================================================
+   Dot Waves · телефон (только mobile.html, поверх beta.css)
+   Экран: верхняя строка → холст → шторка с вкладками снизу.
+   ===================================================== */
+
+:root { --m-top: 110px; --m-peek: 68px; --sb: env(safe-area-inset-bottom, 0px); --st: env(safe-area-inset-top, 0px); }
+
+html, body.mobile { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body.mobile { position: fixed; inset: 0; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none; touch-action: manipulation; }
+body.mobile input, body.mobile select, body.mobile textarea { -webkit-user-select: auto; user-select: auto; }
+/* iPhone приближает страницу, если шрифт поля < 16px */
+body.mobile input[type=text], body.mobile input:not([type]), body.mobile select, body.mobile textarea,
+body.mobile .label-value input.num-in, body.mobile #topbar .bpm { font-size: 16px !important; }
+
+/* ---------- верхняя строка: 3 ряда ---------- */
+body.mobile #topbar { position: fixed; left: 0; right: 0; top: 0; height: auto; flex-wrap: wrap; row-gap: 8px; column-gap: 6px;
+  padding: calc(var(--st) + 8px) 12px 8px; }
+body.mobile #topbar .brand { order: 0; margin-right: 0; }
+body.mobile #topbar .brand b { font-size: 20px; }
+body.mobile #topbar .grp:has(.btn-play) { order: 1; }
+body.mobile #topbar .grp:has(.chip) { order: 2; flex: 1 1 auto; justify-content: flex-start; }
+body.mobile #topbar .export-btn { order: 3; }
+body.mobile #topbar .icon-btn { order: 4; }
+body.mobile #topbar > div[style*="flex"] { display: none; }        /* пустой распорка-спейсер беты */
+body.mobile #topbar .grp:has(.bpm) { order: 5; flex: 1 1 100%; justify-content: space-between; }
+body.mobile #topbar .timeline { order: 10; flex-basis: 100%; }
+body.mobile #topbar button, body.mobile #topbar .chip { min-height: 38px; }
+body.mobile #topbar .btn-play, body.mobile #topbar .export-btn, body.mobile #topbar .icon-btn { min-width: 42px; font-size: 18px; padding: 4px 8px; }
+body.mobile #topbar .chip { display: inline-flex; align-items: center; font-size: 13px; padding: 6px 9px; }
+body.mobile #topbar .chip::before { margin-right: 5px; }
+body.mobile #topbar .grp:has(.chip) { gap: 6px; min-width: 0; }
+body.mobile #topbar .tempo-row { flex: 1 1 auto; }
+body.mobile #topbar .tempo-row button { min-width: 56px; font-size: 14px; }
+body.mobile #topbar .beat-dot { width: 14px; height: 14px; }
+body.mobile #topbar .bpm { width: 70px; height: 38px; }
+body.mobile #topbar .timeline input[type=range] { height: 4px; }
+
+/* ---------- холст: между строкой и шторкой ---------- */
+body.mobile main { position: fixed; left: 0; right: 0; top: var(--m-top); bottom: calc(var(--m-peek) + var(--sb));
+  min-height: 0 !important; padding: 8px !important; gap: 0; display: flex; align-items: center; justify-content: center; }
+body.mobile #canvas-wrap { border-radius: 6px; }
+body.mobile #canvas-wrap canvas.p5Canvas {
+  max-width: calc(100vw - 18px) !important;
+  max-height: calc(100vh - var(--m-top) - var(--m-peek) - var(--sb) - 18px) !important;
+  max-height: calc(100dvh - var(--m-top) - var(--m-peek) - var(--sb) - 18px) !important; }
+body.mobile #live-thumb { width: 96px; }
+
+/* ---------- шторка ---------- */
+body.mobile .panel {
+  position: fixed !important; left: 0; right: 0; bottom: 0; top: auto !important; z-index: 25;
+  width: auto; max-height: none; height: min(72vh, 640px); height: min(72dvh, 640px);
+  padding: 0 !important; border-radius: 16px 16px 0 0; border: 1px solid #222; border-bottom: 0;
+  display: flex; flex-direction: column; overflow: hidden; background: #111;
+  transform: translateY(calc(100% - var(--m-peek) - var(--sb))); transition: transform .28s cubic-bezier(.2,.8,.2,1);
+  box-shadow: 0 -10px 40px rgba(0,0,0,.5);
+}
+body.mobile.m-open .panel { transform: translateY(0); }
+body.mobile .m-head { flex: 0 0 auto; padding: 0 12px 6px; touch-action: none; }
+body.mobile .panel .m-grab { display: block; width: 100%; height: 18px; min-height: 0; padding: 0; border: 0; background: transparent; position: relative; }
+body.mobile .m-grab::after { content: ""; position: absolute; left: 50%; top: 7px; width: 40px; height: 5px; margin-left: -20px;
+  border-radius: 3px; background: #444; }
+body.mobile .beta-tabs { position: static; grid-template-columns: repeat(5, 1fr); margin: 0; padding: 0; background: none; }
+body.mobile .beta-tabs button { padding: 9px 2px; font-size: 13px; min-height: 38px; }
+body.mobile .m-scroll { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  padding: 4px 16px calc(24px + var(--sb)); }
+body.mobile .beta-presets { border: 0; padding: 0; margin: 0; }
+
+/* крупнее под палец */
+body.mobile .row { margin: 14px 0; }
+body.mobile label { font-size: 12px; }
+body.mobile select, body.mobile .panel button, body.mobile #export-pop button { min-height: 42px; }
+body.mobile input[type=range] { height: 28px; background: transparent; }
+body.mobile input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: #2a2a2a; }
+body.mobile input[type=range]::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -11px; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+body.mobile .check { font-size: 15px; margin: 14px 0; }
+body.mobile .check input { width: 22px; height: 22px; }
+body.mobile .label-value input.num-in { height: 30px; width: 80px; flex-basis: 80px; }
+body.mobile .tools button { min-height: 42px; }
+
+/* ---------- экспорт — карточкой снизу ---------- */
+body.mobile #export-pop { position: fixed; left: 8px; right: 8px; top: auto; bottom: calc(8px + var(--sb)); width: auto;
+  max-height: 75vh; max-height: 75dvh; overflow-y: auto; z-index: 40; padding: 16px; }
+
+/* ---------- «Готово — сохранить» ---------- */
+#m-save { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center;
+  padding: 12px 12px calc(12px + var(--sb)); }
+#m-save[hidden] { display: none; }
+#m-save .card { width: 100%; max-width: 480px; background: #151515; border: 1px solid #2a2a2a; border-radius: 16px; padding: 18px;
+  display: flex; flex-direction: column; gap: 10px; }
+#m-save .t { font-size: 18px; color: #fff; }
+#m-save .n { font-size: 12px; color: #8a8a8a; word-break: break-all; }
+#m-save button { min-height: 48px; font-size: 16px; }
+#m-save .go { background: #F7343D; border-color: #F7343D; color: #fff; font-weight: 700; }
+
+/* ---------- подсказка-тост ---------- */
+#m-toast { position: fixed; left: 50%; bottom: calc(24px + var(--sb)); transform: translate(-50%, 20px); z-index: 70; opacity: 0;
+  pointer-events: none; transition: .25s; background: rgba(20,20,20,.9); color: #fff; font-size: 14px; padding: 10px 16px;
+  border-radius: 20px; border: 1px solid #333; white-space: nowrap; }
+#m-toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- проектор: только холст ---------- */
+body.mobile.show main { top: 0; bottom: 0; padding: 0 !important; }
+body.mobile.show .panel { display: none !important; }
+body.mobile.show #canvas-wrap canvas.p5Canvas { max-width: 100vw !important; max-height: 100vh !important; max-height: 100dvh !important; }
+
+/* ---------- телефон боком ---------- */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --m-peek: 52px; }
+  body.mobile .panel { left: auto; width: min(420px, 60vw); height: 92dvh; }
+}

@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""Сборка Dot Waves для хостинга (запуск: ./build_web.sh).
+
+  mobile.html  (в корне)  — версия для iPhone, всегда выводится из beta.html, руками не править
+  web/       — ПОЛНАЯ версия (твоя, секретная ссылка): index.html, beta.html, mobile.html
+  web-demo/  — ПУБЛИЧНОЕ ДЕМО: без макета афиши (код вырезан), звука, пресетов, MIDI, Kinect, геймпада;
+               экспорт 720p, до 10 с, с водяным знаком (js/demo.js)
+"""
+import re, shutil, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CDN = {
+    "https://unpkg.com/ccapture.js@1.1.0/build/CCapture.all.min.js": "vendor/ccapture.all.min.js",
+    "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js": "vendor/jszip.min.js",
+    "https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js": "vendor/FileSaver.min.js",
+    "https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js": "vendor/mp4-muxer.min.js",
+    "https://cdn.jsdelivr.net/npm/p5@1.9.4/lib/p5.min.js": "vendor/p5.min.js",
+}
+PHONE_REDIRECT = ('  <!-- с телефона — сразу мобильная версия (?desktop — остаться здесь) -->\n'
+                  '  <script>if (/iPhone|iPod|Android.+Mobile/.test(navigator.userAgent) && !/desktop/.test(location.search)) location.replace("mobile.html");</script>\n')
+
+
+def read(p): return (ROOT / p).read_text(encoding="utf-8")
+
+
+def must_replace(s, old, new, what):
+    if old not in s:
+        sys.exit(f"build_web: не нашёл {what} — beta.html/sketch.js поменялись, поправь tools/build_web.py")
+    return s.replace(old, new, 1)
+
+
+def vendorize(html):
+    for url, local in CDN.items():
+        html = html.replace(url, local)
+    return html
+
+
+def ver(html, name):
+    """версия ?v=… у js/<name>, как в beta.html"""
+    m = re.search(r'js/[\w-]+\.js\?v=(\d+)', html)
+    return f"js/{name}?v={m.group(1) if m else '1'}"
+
+
+def drop_file_hint(html):
+    """подсказка «открыто как файл» нужна только локально"""
+    return re.sub(r'\s*<script>\s*// Открыли двойным кликом.*?</script>', "", html, flags=re.S)
+
+
+def add_demo(html):
+    # demo.js — сразу после sketch.js (до ui-beta.js)
+    m = re.search(r'(  <script src="js/sketch\.js[^"]*"></script>\n)', html)
+    if not m:
+        sys.exit("build_web: не нашёл sketch.js в странице")
+    return html.replace(m.group(1), m.group(1) + f'  <script src="{ver(html, "demo.js")}"></script>\n', 1)
+
+
+def mobile_from_beta(beta):
+    s = must_replace(beta, '<meta name="viewport" content="width=device-width,initial-scale=1"/>',
+        '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>\n'
+        '  <meta name="apple-mobile-web-app-capable" content="yes"/>\n'
+        '  <meta name="mobile-web-app-capable" content="yes"/>\n'
+        '  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>\n'
+        '  <meta name="apple-mobile-web-app-title" content="Dot Waves"/>\n'
+        '  <meta name="theme-color" content="#0b0b0b"/>\n'
+        '  <link rel="manifest" href="manifest.webmanifest"/>\n'
+        '  <link rel="apple-touch-icon" href="assets/icon-180.png"/>', "viewport")
+    s = re.sub(r"<title>.*?</title>", "<title>Dot Waves</title>", s, count=1)
+    s = vendorize(s)
+    m = re.search(r'(  <link rel="stylesheet" href="assets/beta\.css[^"]*"/>\n)', s)
+    if not m:
+        sys.exit("build_web: не нашёл beta.css")
+    s = s.replace(m.group(1), m.group(1) + '  <link rel="stylesheet" href="assets/mobile.css?v=' + ver(s, "x").split("=")[1] + '"/>\n', 1)
+    s = must_replace(s, '<body class="beta">', '<body class="beta mobile">', "body.beta")
+    s = drop_file_hint(s)
+    m = re.search(r'(  <script src="js/ui-beta\.js[^"]*"></script>\n)', s)
+    if not m:
+        sys.exit("build_web: не нашёл ui-beta.js")
+    s = s.replace(m.group(1), m.group(1) +
+                  '  <!-- телефон: шторка снизу, компактная верхняя строка, сохранение через «Поделиться» -->\n'
+                  f'  <script src="{ver(s, "ui-mobile.js")}"></script>\n', 1)
+    return s
+
+
+# ---------- вырезаем макет афиши из кода демо ----------
+def stub_function(src, name, body):
+    m = re.search(r'\nfunction ' + re.escape(name) + r'\s*\([^)]*\)\s*\{', src)
+    if not m:
+        sys.exit(f"build_web: в sketch.js нет function {name}")
+    i, depth = m.end(), 1
+    while depth:
+        c = src[i]
+        if c == "{": depth += 1
+        elif c == "}": depth -= 1
+        i += 1
+    head = src[m.start():m.end()]
+    return src[:m.start()] + head + " " + body + " }" + src[i:]
+
+
+def demo_sketch(src):
+    src = re.sub(r"const NL_LOGO_PATHS = \[.*?\];", "const NL_LOGO_PATHS = [];", src, count=1, flags=re.S)
+    for key in ("date", "time", "title1", "title2", "venue"):
+        src = re.sub(r'(\n  ' + key + r': )"[^"]*"', r'\1""', src, count=1)
+    src = re.sub(r"(let layout = \{\n  show: )true", r"\1false", src, count=1)
+    src = stub_function(src, "buildLayoutUI", "")
+    src = stub_function(src, "layoutGridTracks", "return [];")
+    src = stub_function(src, "layoutGridEdges", "return [];")
+    src = stub_function(src, "layoutGridSVG", 'return "";')
+    # комментарии целыми строками (там описание сетки и макета) — в демо не нужны
+    src = re.sub(r"(?m)^[ \t]*//.*\n", "", src)
+    src = stub_function(src, "renderLayout", 'const l = document.getElementById("layout-layer"); if (l) l.innerHTML = "";')
+    for bad in ("ЗАНГЕЗИ", "ГОНЧАРНАЯ", "Arial Black", "Figma", "STRETCH"):
+        if bad.lower() in src.lower():
+            # не страшно, но лучше знать: в демо остался след макета
+            print(f"  ! в демо-sketch.js осталось упоминание: {bad}")
+    return src
+
+
+SW_TEMPLATE = '''// Dot Waves · офлайн-кэш для телефона (собирается tools/build_web.py — руками не править).
+// Свои файлы: сначала сеть (всегда свежая версия), без сети — из кэша.
+// Нейросеть камеры (MediaPipe с CDN): из кэша, если уже скачана.
+const CACHE = "dotwaves-%(tag)s";
+const SHELL = %(shell)s;
+const CDN = ["cdn.jsdelivr.net", "storage.googleapis.com"];
+
+self.addEventListener("install", e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener("fetch", e => {
+  const req = e.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin === location.origin) {
+    e.respondWith(fetch(req).then(r => {
+      if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+      return r;
+    }).catch(() => caches.match(req, { ignoreSearch: req.mode === "navigate" })));
+  } else if (CDN.includes(url.hostname)) {
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
+      if (r.ok || r.type === "opaque") { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+      return r;
+    })));
+  }
+});
+'''
+
+
+def write_sw(out, mobile_html, tag):
+    refs = re.findall(r'(?:src|href)="((?:js|assets|vendor)/[^"]+)"', mobile_html)
+    shell = ["mobile.html", "manifest.webmanifest"] + list(dict.fromkeys(refs))
+    (out / "sw.js").write_text(SW_TEMPLATE % {"tag": tag, "shell": repr(shell).replace("'", '"')}, encoding="utf-8")
+
+
+def copy_common(out):
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir()
+    for d in ("assets", "vendor"):
+        shutil.copytree(ROOT / d, out / d)
+    (out / "js").mkdir()
+    shutil.copy(ROOT / "manifest.webmanifest", out)
+
+
+def main():
+    beta = read("beta.html")
+    mobile = mobile_from_beta(beta)
+    (ROOT / "mobile.html").write_text(mobile, encoding="utf-8")
+
+    # ---------- полная ----------
+    full = ROOT / "web"
+    copy_common(full)
+    for f in (ROOT / "js").glob("*.js"):
+        if f.name != "demo.js":
+            shutil.copy(f, full / "js")
+    shutil.copy(ROOT / "index.html", full)
+    (full / "beta.html").write_text(drop_file_hint(beta), encoding="utf-8")
+    (full / "mobile.html").write_text(mobile, encoding="utf-8")
+    write_sw(full, mobile, "full-1")
+
+    # ---------- демо ----------
+    demo = ROOT / "web-demo"
+    copy_common(demo)
+    for f in (ROOT / "js").glob("*.js"):
+        if f.name != "sketch.js":
+            shutil.copy(f, demo / "js")
+    (demo / "js" / "sketch.js").write_text(demo_sketch(read("js/sketch.js")), encoding="utf-8")
+    demo_desktop = add_demo(vendorize(drop_file_hint(beta)))
+    demo_desktop = re.sub(r"<title>.*?</title>", "<title>Dot Waves · демо · NAMELESS 4X4</title>", demo_desktop, count=1)
+    demo_desktop = demo_desktop.replace('<link rel="icon"', PHONE_REDIRECT + '  <link rel="icon"', 1)
+    (demo / "index.html").write_text(demo_desktop, encoding="utf-8")
+    demo_mobile = add_demo(mobile)
+    (demo / "mobile.html").write_text(demo_mobile, encoding="utf-8")
+    write_sw(demo, demo_mobile, "demo-1")
+
+    print(f"Готово:\n  полная → {full}\n  демо   → {demo}")
+
+
+if __name__ == "__main__":
+    main()
