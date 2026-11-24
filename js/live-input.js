@@ -376,7 +376,7 @@ function kinectStatus() {
   let s;
   if (!KINECT.enabled) s = "выкл";
   else if (KINECT.source !== "kinect") s = webcamStatusText();
-  else if (!KINECT.connected) s = "нет связи с мостом — запусти kinect/start_kinect.command";
+  else if (!KINECT.connected) s = "нет связи с мостом — Kinect воткнут? (мост запускает приложение Dot Waves)";
   else if (KINECT.calib) s = `калибровка фона… ${KINECT.calib.n}/30 — уйди из кадра`;
   else s = `● live${KINECT.bg ? " · фон снят" : ""}`;
   kinectStatusEl.html(s);
@@ -392,6 +392,7 @@ function buildKinectUI() {
   srcSel.option("Webcam · фон (вычитание)", "webcam-diff");
 
   const on = createCheckbox(" Live input on (люди = препятствия)", KINECT.enabled).addClass("check").parent(ui);
+  KINECT.onEl = on.elt.querySelector("input");   // для пульта с телефона (remote-stage.js); в пресеты не входит
   kinectStatusEl = createDiv("").parent(ui);
   kinectStatusEl.style("font-size", "11px").style("opacity", ".8").style("margin", "-4px 0 8px");
   on.changed(() => {

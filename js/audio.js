@@ -8,7 +8,7 @@
 // =====================================================
 
 const AUD = {
-  on: false, ctx: null, stream: null, src: null, analyser: null, data: null,
+  on: false, mic: false, player: false, ctx: null, stream: null, src: null, analyser: null, data: null,
   deviceId: "",          // "" = системный вход по умолчанию
   deviceSel: null,
   err: null,
@@ -30,8 +30,31 @@ const AUD_HIT_ON = 0.55, AUD_HIT_OFF = 0.35, AUD_HIT_MIN_MS = 90;
 
 const AUD_BANDS = { full: [30, 12000], bass: [30, 150], mid: [150, 2000], high: [2000, 12000] };
 
+// общий анализатор: в него идут микрофон и/или плеер (player.js)
+function audioEnsure() {
+  AUD.ctx = AUD.ctx || new (window.AudioContext || window.webkitAudioContext)();
+  if (!AUD.analyser) {
+    AUD.analyser = AUD.ctx.createAnalyser();
+    AUD.analyser.fftSize = 2048;
+    AUD.analyser.smoothingTimeConstant = 0;   // сглаживаем сами, с быстрой атакой
+    AUD.analyser.minDecibels = -95;
+    AUD.analyser.maxDecibels = -15;
+    AUD.data = new Uint8Array(AUD.analyser.frequencyBinCount);
+  }
+  return AUD.ctx;
+}
+
+// волны слушают, если включён микрофон или играет плеер с галкой «волны от плеера»
+function audioRecalcOn() {
+  const was = AUD.on;
+  AUD.on = !!(AUD.mic || AUD.player);
+  if (AUD.on && !was) { AUD.peak = 0.05; AUD.floor = 0; AUD.env = 0; AUD.last = 0; }
+  if (!AUD.on) { AUD.env = AUD.raw = 0; audioMeter(); }
+  audioStatus();
+}
+
 async function audioStart() {
-  if (AUD.on) return;
+  if (AUD.mic) return true;
   AUD.err = null;
   try {
     AUD.stream = await navigator.mediaDevices.getUserMedia({
@@ -46,32 +69,23 @@ async function audioStart() {
       : e.name === "OverconstrainedError" ? "выбранный вход пропал — выбери другой" : "микрофон не найден";
     audioStatus(); return false;
   }
-  AUD.ctx = AUD.ctx || new (window.AudioContext || window.webkitAudioContext)();
+  audioEnsure();
   if (AUD.ctx.state === "suspended") await AUD.ctx.resume();
   AUD.src = AUD.ctx.createMediaStreamSource(AUD.stream);
-  AUD.analyser = AUD.ctx.createAnalyser();
-  AUD.analyser.fftSize = 2048;
-  AUD.analyser.smoothingTimeConstant = 0;   // сглаживаем сами, с быстрой атакой
-  AUD.analyser.minDecibels = -95;
-  AUD.analyser.maxDecibels = -15;
   AUD.src.connect(AUD.analyser);           // в динамики не выводим
-  AUD.data = new Uint8Array(AUD.analyser.frequencyBinCount);
-  AUD.on = true;
-  AUD.peak = 0.05; AUD.floor = 0; AUD.env = 0; AUD.last = 0;
+  AUD.mic = true;
   AUD.inputName = (AUD.stream.getAudioTracks()[0] || {}).label || "";
-  audioStatus();
+  audioRecalcOn();
   audioListDevices();   // после разрешения браузер отдаёт названия входов
   return true;
 }
 
 function audioStop() {
-  AUD.on = false;
+  AUD.mic = false;
   if (AUD.src) AUD.src.disconnect();
   if (AUD.stream) AUD.stream.getTracks().forEach(t => t.stop());
-  AUD.src = AUD.analyser = AUD.stream = null;
-  AUD.env = AUD.raw = 0;
-  audioMeter();
-  audioStatus();
+  AUD.src = AUD.stream = null;
+  audioRecalcOn();
 }
 
 // Вызывается из draw() каждый кадр; выставляет wavePowerNow
@@ -194,7 +208,9 @@ function audioMeter() {
 function audioStatus() {
   if (!AUD.statusEl) return;
   AUD.statusEl.textContent = AUD.err ? AUD.err
-    : AUD.on ? `● слушаю: ${AUD.inputName || "вход по умолчанию"}`
+    : AUD.mic && AUD.player ? `● слушаю: ${AUD.inputName || "вход по умолчанию"} + плеер`
+    : AUD.mic ? `● слушаю: ${AUD.inputName || "вход по умолчанию"}`
+    : AUD.player ? "● волны от плеера"
     : "выкл";
 }
 
@@ -215,7 +231,7 @@ async function audioListDevices() {
 
 async function audioSelectDevice(id) {
   AUD.deviceId = id;
-  if (AUD.on) { audioStop(); await audioStart(); }
+  if (AUD.mic) { audioStop(); await audioStart(); }
 }
 
 // ----- UI -----

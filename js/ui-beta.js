@@ -23,6 +23,7 @@
     "Video Duration": "Длительность (не больше)", "Audio Input": "Вход звука", "Mic Band": "Полоса частот",
     "Mic Trigger": "Когда толкать волну", "Mic Amount": "Сила реакции", "Mic Sensitivity": "Чувствительность",
     "Mic Release": "Затухание", "MIDI Output": "MIDI-выход", "MIDI Channel": "Канал", "MIDI Quantize": "Квантование",
+    "Track": "Трек", "Player Volume": "Громкость плеера",
     "Floor Zones": "Зон пола", "Zone Base Note": "Нота первой зоны", "Enter Note": "Нота «вошёл»",
     "Gesture Base Note": "Нота первого жеста", "Wave Hit Note": "Нота «волна»", "CC Base": "Первый CC", "Mic Wave Speed": "Скорость волны от звука", "Overlay Opacity": "Прозрачность макета", "Logo Color": "Цвет лого",
     "Date": "Дата", "Time": "Время", "Title line 1": "Заголовок 1", "Title line 2": "Заголовок 2", "Venue": "Адрес",
@@ -42,7 +43,9 @@
     "NL frame on photo": "Рамка NL на фото",
     "MIDI out on (движения → Ableton)": "Включить MIDI в Ableton", "Floor zones (ноты по полосам)": "Зоны пола (ноты по полосам)",
     "Enter / exit notes": "Нота: вошёл / ушёл", "Gesture notes (скелет)": "Ноты жестов (скелет)",
-    "Wave hits person": "Нота: волна задела человека", "CC: position, speed, size": "CC: положение, скорость, размер", "Gamepad on": "Геймпад включён", "Rumble on bar": "Вибрация на «раз» такта"
+    "Wave hits person": "Нота: волна задела человека",
+    "Waves from player (волны от плеера)": "Волны от плеера", "Auto next": "Следующий трек сам", "Shuffle": "Вперемешку",
+    "Phones on (картинка и фото на телефон)": "Телефоны: картинка и фото", "Big QR on screen": "Большой QR на экране", "CC: position, speed, size": "CC: положение, скорость, размер", "Gamepad on": "Геймпад включён", "Rumble on bar": "Вибрация на «раз» такта"
   };
   const BUTTONS = {
     "Pause": "⏸", "Play": "▶", "Render MP4 (60fps)": "Сохранить MP4 · 60 fps", "Render WebM (60fps)": "WebM",
@@ -53,7 +56,7 @@
     "Delete": "Удалить", "Export file": "В файл", "Import file": "Из файла",
     "Use built-in NL template": "Встроенный макет NL", "Tap (T)": "Tap", "Sync (N)": "Sync",
     "Test pulse (W)": "Пробная волна (W)", "Snapshot (P)": "Снимок (P)", "Photo booth (Shift+P)": "Сделать фото (Shift+P)", "Monitor · lines (M)": "Монитор · линии (M)", "Show controls": "Схема кнопок",
-    "Test note": "Пробная нота", "All notes off": "Все ноты выкл"
+    "Test note": "Пробная нота", "New PIN": "Новый PIN", "All notes off": "Все ноты выкл"
   };
   const OPTIONS = {   // по ключу пресета: значение → подпись
     "Canvas Format": { "1080x1350 (Portrait 4:5)": "4:5 · пост", "1080x1920 (Story 9:16)": "9:16 · сторис", "1080x1080 (Square 1:1)": "1:1 · квадрат", "1920x1080 (Landscape 16:9)": "16:9 · проектор" },
@@ -167,6 +170,8 @@
 
     // Ритм
     const R = panes.rhythm;
+    R.appendChild(el("h3", "", "Плеер"));
+    items("Player").forEach(n => { if (free(n)) R.appendChild(n); });
     put(R, el("h3", "", "Темп"), rowByKey("Tempo Source"), rowByKey("Music BPM"), rowByKey("Beat Sync"), checkRow("Metronome click"), TEMPO.statusEl);
     R.appendChild(el("h3", "", "Реакция на звук"));
     items("Audio Reactive").forEach(n => { if (free(n)) R.appendChild(n); });
@@ -184,6 +189,8 @@
     items("Skeleton").forEach(n => { if (free(n)) V.appendChild(n); });
     V.appendChild(el("h3", "", "Геймпад для гостя"));
     items("Gamepad").forEach(n => { if (free(n)) V.appendChild(n); });
+    V.appendChild(el("h3", "", "Телефоны гостей"));
+    items("Phones").forEach(n => { if (free(n)) V.appendChild(n); });
     V.appendChild(el("h3", "", "MIDI в Ableton"));
     items("MIDI Out").forEach(n => { if (free(n)) V.appendChild(n); });
     V.appendChild(el("h3", "", "Фотобудка"));

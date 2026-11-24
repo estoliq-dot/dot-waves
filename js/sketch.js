@@ -1749,8 +1749,10 @@ function buildUI() {
     }
   });
 
+  if (typeof buildPlayerUI === "function") buildPlayerUI();
   buildAudioUI();
   if (typeof buildMidiOutUI === "function") buildMidiOutUI();
+  if (typeof buildRemoteUI === "function") buildRemoteUI();
   buildLayoutUI();
 
   section("Playback & Export");

@@ -15,10 +15,12 @@ PORT=8765
 URL="http://localhost:$PORT"
 PROFILE="$HOME/Library/Application Support/NamelessDotWaves"
 PY=/usr/bin/python3
-HTTP_PID=""; BRIDGE_PID=""
+DEBUG_PORT=9223                             # отладка Chrome — только для сторожа окна, только 127.0.0.1
+HTTP_PID=""; BRIDGE_PID=""; GUARD_PID=""
 
 cleanup() {
   [ -n "$BRIDGE_PID" ] && kill "$BRIDGE_PID" 2>/dev/null
+  [ -n "$GUARD_PID" ] && kill "$GUARD_PID" 2>/dev/null
   [ -n "$HTTP_PID" ] && kill "$HTTP_PID" 2>/dev/null
   echo "=== $(date '+%F %T') стоп"
 }
@@ -60,9 +62,14 @@ open -na "$CHROME" --args \
   --app="$URL" \
   --user-data-dir="$PROFILE" \
   --no-first-run --no-default-browser-check \
+  --remote-debugging-port=$DEBUG_PORT \
   --disable-background-timer-throttling \
   --disable-renderer-backgrounding \
   --disable-backgrounding-occluded-windows
+
+# 3б. сторож: клик по иконке Chrome в Dock при скрытом окне открывает лишнее пустое окно — закрываем его сразу
+"$PY" -u tools/chrome_guard.py "$DEBUG_PORT" "$URL" &
+GUARD_PID=$!
 
 # 4. ждём, пока окно открыто; Kinect можно воткнуть и после запуска
 for i in $(seq 1 30); do pgrep -f "user-data-dir=$PROFILE" >/dev/null && break; sleep 0.5; done

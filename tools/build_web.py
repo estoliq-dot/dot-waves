@@ -6,7 +6,7 @@
   web-demo/  — ПУБЛИЧНОЕ ДЕМО: без макета афиши (код вырезан), звука, пресетов, MIDI, Kinect, геймпада;
                экспорт 720p, до 10 с, с водяным знаком (js/demo.js)
 """
-import re, shutil, sys
+import json, re, shutil, sys, urllib.parse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -154,6 +154,23 @@ def write_sw(out, mobile_html, tag):
     (out / "sw.js").write_text(SW_TEMPLATE % {"tag": tag, "shell": repr(shell).replace("'", '"')}, encoding="utf-8")
 
 
+AUDIO_EXT = {".mp3", ".m4a", ".aac", ".wav", ".ogg", ".flac", ".aiff", ".aif"}
+
+
+def copy_tracks(out):
+    """плеер на сайте: треки из tracks/ (или NAMELESS 4x4/audio) + tracks.json — как отдаёт tools/serve.py"""
+    src = next((d for d in (ROOT / "tracks", ROOT.parent / "audio")
+                if d.is_dir() and any(f.suffix.lower() in AUDIO_EXT for f in d.iterdir())), None)
+    files = sorted((f for f in src.iterdir() if f.is_file() and f.suffix.lower() in AUDIO_EXT and not f.name.startswith(".")),
+                   key=lambda f: f.name.lower()) if src else []
+    (out / "tracks").mkdir(exist_ok=True)
+    for f in files:
+        shutil.copy(f, out / "tracks" / f.name)
+    lst = {"dir": None, "tracks": [{"file": f.name, "title": f.stem, "url": "tracks/" + urllib.parse.quote(f.name)} for f in files]}
+    (out / "tracks.json").write_text(json.dumps(lst, ensure_ascii=False), encoding="utf-8")
+    return len(files)
+
+
 def copy_common(out):
     if out.exists():
         shutil.rmtree(out)
@@ -179,6 +196,7 @@ def main():
     (full / "beta.html").write_text(drop_file_hint(beta), encoding="utf-8")
     (full / "mobile.html").write_text(mobile, encoding="utf-8")
     write_sw(full, mobile, "full-1")
+    n_tracks = copy_tracks(full)
 
     # ---------- демо ----------
     demo = ROOT / "web-demo"
@@ -195,7 +213,7 @@ def main():
     (demo / "mobile.html").write_text(demo_mobile, encoding="utf-8")
     write_sw(demo, demo_mobile, "demo-1")
 
-    print(f"Готово:\n  полная → {full}\n  демо   → {demo}")
+    print(f"Готово:\n  полная → {full}  (треков в плеере: {n_tracks})\n  демо   → {demo}")
 
 
 if __name__ == "__main__":

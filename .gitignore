@@ -17,3 +17,6 @@ __pycache__/
 
 # Подпись приложений — своя на каждом Маке, ставит tools/setup_mac.sh
 *.app/Contents/_CodeSignature/
+
+# Треки плеера — тяжёлые, живут в Dropbox / на диске, в git не храним
+tracks/

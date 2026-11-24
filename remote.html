@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
+  <meta name="theme-color" content="#0F0F0F"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <title>Dot Waves · NAMELESS 4X4</title>
+  <link rel="icon" href="assets/favicon.png"/>
+  <link rel="apple-touch-icon" href="assets/icon-180.png"/>
+  <style>
+    :root { --bg:#0F0F0F; --card:#1A1A1A; --line:#2A2A2A; --fg:#F4F1EA; --dim:#9A968F; --red:#F7343D; }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html, body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.4 system-ui,-apple-system,sans-serif; }
+    body { padding:max(12px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom)); }
+    header { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+    .logo { font:900 20px 'Arial Black',Arial,sans-serif; letter-spacing:-.5px; }
+    .logo span { color:var(--red); }
+    .dot { width:9px; height:9px; border-radius:50%; background:#555; margin-left:auto; flex:0 0 auto; }
+    .dot.on { background:#3BD16F; box-shadow:0 0 10px #3BD16F; }
+    #state { font-size:12px; color:var(--dim); }
+
+    #view { position:relative; width:100%; background:#000; border-radius:14px; overflow:hidden; aspect-ratio:4/5; }
+    #view img { display:block; width:100%; height:100%; object-fit:contain; }
+    #view .wait { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center;
+      color:var(--dim); font-size:13px; padding:20px; }
+    #toast { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); background:rgba(0,0,0,.75); color:#fff;
+      padding:6px 12px; border-radius:20px; font-size:12px; opacity:0; transition:opacity .3s; white-space:nowrap; }
+
+    button { font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--line); border-radius:12px;
+      padding:12px 14px; cursor:pointer; touch-action:manipulation; }
+    button:active { transform:scale(.97); }
+    button.primary { background:var(--red); border-color:var(--red); color:#fff; font-weight:800; }
+    #shot { width:100%; margin:12px 0 4px; font-size:18px; padding:16px; }
+
+    section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-top:14px; }
+    h2 { margin:0 0 10px; font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); font-weight:700; }
+    .row { display:flex; gap:8px; align-items:center; margin:8px 0; }
+    .row > * { flex:1; }
+    label.k { display:flex; justify-content:space-between; font-size:13px; color:var(--dim); margin:12px 0 4px; }
+    label.k b { color:var(--fg); font-weight:600; }
+    input[type=range] { width:100%; accent-color:var(--red); height:28px; }
+    select, input[type=tel] { width:100%; font:inherit; color:var(--fg); background:#111; border:1px solid var(--line);
+      border-radius:10px; padding:10px; }
+    input[type=tel] { font-size:22px; letter-spacing:8px; text-align:center; }
+    .sw { display:flex; flex-wrap:wrap; gap:10px; }
+    .sw button { width:40px; height:40px; padding:0; border-radius:50%; border:2px solid #333; }
+    .sw button.cur { border-color:#fff; box-shadow:0 0 0 2px var(--red); }
+    .chips { display:flex; flex-wrap:wrap; gap:8px; }
+    .chips button { padding:8px 12px; font-size:13px; border-radius:20px; }
+    .tog { display:flex; justify-content:space-between; align-items:center; margin:12px 0 0; font-size:14px; }
+    .tog input { width:22px; height:22px; accent-color:var(--red); }
+    .track { font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:6px; }
+    .hint { font-size:12px; color:var(--dim); }
+    .err { color:var(--red); font-size:13px; min-height:18px; margin-top:6px; }
+
+    #photo { position:fixed; inset:0; background:rgba(0,0,0,.94); z-index:10; display:none; flex-direction:column;
+      align-items:center; justify-content:center; padding:20px; gap:14px; }
+    #photo.on { display:flex; }
+    #photo img { max-width:100%; max-height:72vh; border-radius:8px; -webkit-touch-callout:default; user-select:auto; }
+    #photo p { margin:0; text-align:center; font-size:14px; }
+    #photo .row { width:100%; max-width:420px; }
+    [hidden] { display:none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">NL<span>·</span> Dot Waves</div>
+    <div id="state">подключаюсь…</div>
+    <div class="dot" id="dot"></div>
+  </header>
+
+  <div id="view">
+    <img id="img" alt=""/>
+    <div class="wait" id="wait">Ждём картинку с проектора…</div>
+    <div id="toast"></div>
+  </div>
+  <button class="primary" id="shot">📸 Фото</button>
+  <div class="hint" style="text-align:center">Кадр с проектора в полном качестве — придёт сюда</div>
+
+  <section id="pinBox">
+    <h2>Пульт</h2>
+    <div class="hint">Управление — только с PIN-кодом (он на панели Dot Waves).</div>
+    <div class="row"><input type="tel" id="pin" maxlength="4" inputmode="numeric" placeholder="PIN"/><button id="pinGo" style="flex:0 0 auto">Открыть</button></div>
+    <div class="err" id="pinErr"></div>
+  </section>
+
+  <div id="ctl" hidden>
+    <section>
+      <h2>Волны</h2>
+      <div class="row"><button class="primary" id="pulse">〰️ Волна</button><button id="tap">Tap</button></div>
+      <div id="controls"></div>
+    </section>
+    <section id="liveBox" hidden>
+      <h2>Kinect · Live</h2>
+      <div class="tog" style="margin-top:0"><span><b>Люди = препятствия</b></span><input type="checkbox" id="liveOn"/></div>
+      <div class="hint" id="liveStatus" style="margin-top:6px"></div>
+      <div class="row"><button id="bg">Снять фон</button><button id="bgClear">Сбросить фон</button></div>
+      <div class="hint">«Снять фон»: все уходят из кадра на пару секунд — так Kinect отличает людей от комнаты.</div>
+      <div class="row"><button id="mon">Монитор · линии</button></div>
+      <div id="liveControls"></div>
+    </section>
+    <section id="colorBox">
+      <h2>Цвет точек</h2>
+      <div class="sw" id="palette"></div>
+    </section>
+    <section id="sceneBox" hidden>
+      <h2>Сцены</h2>
+      <div class="chips" id="scenes"></div>
+    </section>
+    <section id="playerBox" hidden>
+      <h2>Плеер</h2>
+      <div class="track" id="track">—</div>
+      <div class="row"><button id="prev">⏮</button><button class="primary" id="play">▶</button><button id="next">⏭</button></div>
+      <label class="k">Громкость <b id="volV"></b></label>
+      <input type="range" id="vol" min="0" max="100" step="1"/>
+      <select id="tracks" style="margin-top:10px"></select>
+    </section>
+    <div class="row" style="margin-top:14px"><button id="lock">Закрыть пульт</button></div>
+  </div>
+
+  <div id="photo">
+    <img id="photoImg" alt="Фото Dot Waves"/>
+    <p><b>Нажми и держи фото → «Сохранить в Фото»</b></p>
+    <div class="row"><button id="share" hidden>Поделиться</button><button id="photoClose">Закрыть</button></div>
+  </div>
+
+  <script src="js/remote.js?v=2026112502"></script>
+</body>
+</html>
