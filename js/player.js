@@ -343,3 +343,9 @@ function playerBeatApply(r, idx) {
   if (typeof window.dwSay === "function") window.dwSay(`Волны в такт: ${Math.round(r.bpm)} BPM`);
   if (typeof remoteStateSoon === "function") remoteStateSoon();
 }
+
+// Вернулись в приложение (iPhone свернули / заблокировали): звук мог «уснуть» — будим, если трек играет
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !AUD.ctx) return;
+  if (AUD.ctx.state !== "running") AUD.ctx.resume().catch(() => {});
+});

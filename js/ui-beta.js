@@ -300,7 +300,8 @@
     };
     const engineToggleShow = window.toggleShowMode;
     window.toggleShowMode = function () {
-      if (!document.body.classList.contains("show")) {
+      // на телефоне (mobile.html) формат не трогаем: «Экран» — та же картинка 9:16 без интерфейса
+      if (!document.body.classList.contains("show") && !document.body.classList.contains("mobile")) {
         formatBeforeShow = resSelect.elt.value;
         setFormat(PROJECTOR_FORMAT);
       }
@@ -353,19 +354,20 @@
 
     // ---------- состояние: чипы, BPM, миниатюра ----------
     $("#debug").style.display = "none";
+    const setCls = (el, c) => { if (el.className !== c) el.className = c; };   // писать в страницу, только если изменилось
     const tick = () => {
       const now = performance.now();
       const live = KINECT.enabled ? (KINECT.connected && KINECT.fps > 0 ? "on" : "wait") : "";
-      chipLive.className = "chip " + live;
-      chipLive.textContent = KINECT.source === "kinect" ? "Kinect" : "Камера";
-      chipSound.className = "chip " + (AUD.on ? "on" : AUD.err ? "wait" : "");
-      chipMidi.className = "chip " + (TEMPO.source === "midi" ? (midiActive(now) ? "on" : "wait") : "");
-      chipPad.className = "chip " + (!GP.enabled ? "" : GP.connected ? "on" : "wait");
+      setCls(chipLive, "chip " + live);
+      { const lt = KINECT.source === "kinect" ? "Kinect" : "Камера"; if (chipLive.textContent !== lt) chipLive.textContent = lt; }
+      setCls(chipSound, "chip " + (AUD.on ? "on" : AUD.err ? "wait" : ""));
+      setCls(chipMidi, "chip " + (TEMPO.source === "midi" ? (midiActive(now) ? "on" : "wait") : ""));
+      setCls(chipPad, "chip " + (!GP.enabled ? "" : GP.connected ? "on" : "wait"));
       if (document.activeElement !== bpm) bpm.value = fmtBPM(targetBPM);
-      thumb.hidden = !KINECT.enabled;
+      if (thumb.hidden !== !KINECT.enabled) thumb.hidden = !KINECT.enabled;
       const N = totalFrames(), L = loopInfo();
-      tlText.textContent = `${(simFrame / EXPORT_FPS).toFixed(1)} / ${(N / EXPORT_FPS).toFixed(1)} с` +
-        (L ? ` · цикл ${Number.isInteger(L.bars) ? L.bars + " т." : L.beats + " д."}` : "");
+      { const tt = `${(simFrame / EXPORT_FPS).toFixed(1)} / ${(N / EXPORT_FPS).toFixed(1)} с` +
+        (L ? ` · цикл ${Number.isInteger(L.bars) ? L.bars + " т." : L.beats + " д."}` : ""); if (tlText.textContent !== tt) tlText.textContent = tt; };
     };
     setInterval(tick, 250); tick();
 

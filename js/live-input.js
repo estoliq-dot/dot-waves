@@ -476,3 +476,9 @@ function liveSourceUI() {
   liveRows.webcam.forEach(r => r && (r.style.display = cam ? "" : "none"));
   if (liveRows.bg) liveRows.bg.style.display = KINECT.source === "webcam-ai" ? "none" : "";
 }
+
+// Вернулись в приложение: камера на телефоне после сворачивания часто «застывает» — перезапускаем её
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !KINECT.enabled || KINECT.source === "kinect") return;
+  setTimeout(() => { if (!document.hidden && KINECT.enabled) { liveStop(); liveStart(); } }, 300);
+});

@@ -46,9 +46,12 @@
       `<button data-m="cam"><i>${ICON.cam}</i><span>Я в кадре</span></button>` +
       `<button data-m="rec" class="rec"><i>${ICON.rec}</i><span>Ролик</span></button>`;
     $("main").appendChild(bar);
+    // в режиме «Экран» двойной тап по холсту — выход; нажатия по кнопкам в него не считаем
+    bar.addEventListener("pointerup", e => e.stopPropagation());
     bar.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return;
       touched();
+      hint(b.dataset.m, b);
       if (b.dataset.m === "tilt") tiltToggle();
       if (b.dataset.m === "cam") camToggle();
       if (b.dataset.m === "rec") recToggle();
@@ -77,6 +80,7 @@
       b.innerHTML = `${ICON[k]}<span>${LABEL[k]}</span>`;
       b.addEventListener("click", e => {
         e.stopPropagation(); touched();
+        hint(k, b);
         if (k === "sound" && !AUD.mic && typeof playerPlaying === "function" && playerPlaying()) return micAsk(() => orig[k].click());
         orig[k].click();
       });
@@ -91,12 +95,28 @@
       b.classList.toggle("wait", !!o && o.classList.contains("wait"));
     }), 300);
 
+    // ---------- два ползунка над панелью режимов: PARTICLE (количество точек) и SIZE (размер) ----------
+    // Без подписей: название написано прямо на бегунке, пока тянешь — на нём значение.
+    const sl = document.createElement("div");
+    sl.id = "m-sliders";
+    $("main").appendChild(sl);
+    sl.addEventListener("pointerup", e => e.stopPropagation());
+    hudSlider(sl, "Particle Count", "PARTICLE", 40000);
+    hudSlider(sl, "Particle Size", "SIZE");
+
+    // первое нажатие на плеер
+    if (typeof PLAYER !== "undefined" && PLAYER.chips) {
+      PLAYER.chips.play.addEventListener("click", () => hint("player", PLAYER.chips.play));
+      PLAYER.chips.next.addEventListener("click", () => hint("player", PLAYER.chips.play));
+    }
+    helpTab();
+
     // ---------- камера: переворот на миниатюре, задняя без зеркала ----------
     const thumb = $("#live-thumb");
     if (thumb) {
       const flip = document.createElement("button");
       flip.className = "m-flip"; flip.innerHTML = ICON.flip; flip.title = "Фронтальная / задняя камера";
-      flip.addEventListener("click", e => { e.stopPropagation(); touched(); camFlip(); });
+      flip.addEventListener("click", e => { e.stopPropagation(); touched(); hint("flip", flip); camFlip(); });
       thumb.appendChild(flip);
     }
     camMirror();
@@ -163,6 +183,130 @@
     box.querySelector(".b").addEventListener("click", () => { done(); go(); });
     box.querySelector(".c").addEventListener("click", done);
     box.addEventListener("click", e => { if (e.target === box) done(); });
+  }
+
+  // ---------- подсказки: при первом нажатии — коротко, что делает кнопка; вся сводка — во вкладке «Справка» ----------
+  const HELP = [
+    ["Плеер", [
+      ["player", "Трек", "Пауза и следующий трек. Волны идут в такт треку — темп определяется сам."],
+      ["finger", "Палец", "Коснись полотна — волна из-под пальца. Веди пальцем — волны тянутся следом."]]],
+    ["Режимы (внизу)", [
+      ["tilt", "Наклон", "Наклоняй телефон — волны идут от края, куда наклонил. Встряхни — всплеск."],
+      ["cam", "Я в кадре", "Камера: волны огибают тебя, взмах руки или колена пускает волну."],
+      ["rec", "Ролик", "Запись до 15 с со звуком. Потом выбери лучший кадр или сохрани видео."]]],
+    ["Ползунки", [
+      ["particle", "Particle", "Сколько точек на полотне."],
+      ["size", "Size", "Размер точек."]]],
+    ["Колонка справа", [
+      ["sound", "Звук", "Волны слушают микрофон: хлопай, говори. Музыку лучше выключить."],
+      ["snap", "Кадр", "Снимок экрана — сохранить или поделиться."],
+      ["photo", "Фото", "Фото в рамке NL с датой — сохранить или поделиться."],
+      ["lines", "Линии", "Окно с камерой в виде красных линий, они текут в такт."],
+      ["full", "Экран", "Только картинка и кнопки Фото и Ролик. Выход — двойной тап."],
+      ["down", "Экспорт", "Видео или PNG в хорошем качестве — для постов и сторис."],
+      ["flip", "Камера ⟲", "Фронтальная / основная камера (на миниатюре камеры)."]]],
+    ["Шторка снизу", [
+      ["tabs", "Вид · Ритм · Live", "Все настройки: цвет и форма точек, волны, темп, плеер, камера и скелет."]]]
+  ];
+  const HELP_BY = {};
+  HELP.forEach(([, items]) => items.forEach(([k, t, d]) => { HELP_BY[k] = [t, d]; }));
+  let seen = {};
+  try { seen = JSON.parse(store.get("dw-help-seen") || "{}") || {}; } catch (e) {}
+
+  function hint(key, anchor) {
+    const h = HELP_BY[key];
+    if (!h || seen[key]) return;
+    seen[key] = 1; store.set("dw-help-seen", JSON.stringify(seen));
+    const old = $("#m-hint"); if (old) old.remove();
+    const box = document.createElement("div");
+    box.id = "m-hint";
+    box.innerHTML = `<b>${h[0]}</b><span>${h[1]}</span>`;
+    document.body.appendChild(box);
+    // рядом с кнопкой: слева от колонки справа, иначе над кнопкой
+    const r = anchor.getBoundingClientRect(), bw = box.offsetWidth, bh = box.offsetHeight, pad = 8;
+    let x, y;
+    if (r.left > innerWidth * 0.6) { x = r.left - bw - pad; y = r.top + r.height / 2 - bh / 2; box.classList.add("to-r"); }
+    else { x = r.left + r.width / 2 - bw / 2; y = r.top - bh - pad; box.classList.add("to-b"); }
+    box.style.left = Math.max(10, Math.min(innerWidth - bw - 10, x)) + "px";
+    box.style.top = Math.max(10, y) + "px";
+    const close = () => { box.classList.add("out"); setTimeout(() => box.remove(), 250); };
+    box.addEventListener("click", close);
+    setTimeout(close, 4500);
+  }
+
+  // вкладка «Справка» в шторке: всё то же, одним списком
+  function helpTab() {
+    const nav = $(".beta-tabs"), scroll = $(".m-scroll");
+    if (!nav || !scroll) return;
+    const pane = document.createElement("div");
+    pane.className = "beta-pane"; pane.dataset.tab = "help"; pane.hidden = true; pane.id = "m-help";
+    pane.innerHTML = `<h3>Как пользоваться</h3>` + HELP.map(([group, items]) =>
+      `<div class="grp"><i>${group}</i>${items.map(([, t, d]) => `<p><b>${t}</b><span>${d}</span></p>`).join("")}</div>`).join("") +
+      `<button class="again">Показать подсказки снова</button>`;
+    scroll.appendChild(pane);
+    pane.querySelector(".again").addEventListener("click", () => { seen = {}; store.set("dw-help-seen", "{}"); say("Подсказки снова будут при первом нажатии"); });
+    const btn = document.createElement("button");
+    btn.textContent = "Справка"; btn.dataset.tab = "help";
+    nav.appendChild(btn);
+    nav.style.gridTemplateColumns = `repeat(${nav.children.length}, 1fr)`;
+    // свои вкладки шторки переключают ui-beta / ui-mobile — «Справку» показываем сами
+    nav.addEventListener("click", e => {
+      const b = e.target.closest("button[data-tab]"); if (!b) return;
+      const on = b.dataset.tab === "help";
+      if (on) $$(".beta-pane", scroll).forEach(p => { p.hidden = p !== pane; });
+      else pane.hidden = true;
+      $$("button", nav).forEach(x => x.classList.toggle("active", x === b));
+    });
+  }
+
+  // ---------- ползунок-HUD: тонкая линия, бегунок — плашка с названием ----------
+  function hudSlider(parent, key, name, capMax) {
+    const inp = $(`[data-preset="${key}"]`);
+    if (!inp) return;
+    const min = +inp.min, max = Math.min(+inp.max, capMax || Infinity), step = +inp.step || 1;
+    const row = document.createElement("div");
+    row.className = "ms";
+    row.innerHTML = `<div class="tr"><div class="fill"></div></div><div class="th">${name}</div>`;
+    parent.appendChild(row);
+    const tr = row.querySelector(".tr"), fill = row.querySelector(".fill"), th = row.querySelector(".th");
+    const shown = () => { const r = inp.closest(".row"), s = r && r.querySelector(".label-value span"); return s ? s.textContent : inp.value; };
+    let drag = false, back = 0;
+    let lastF = -1, lastW = -1;
+    const place = () => {
+      const f = Math.max(0, Math.min(1, (+inp.value - min) / (max - min)));
+      const w = tr.clientWidth, tw = th.offsetWidth;
+      if (f === lastF && w === lastW && !drag) return;      // ничего не поменялось — не трогаем страницу
+      lastF = f; lastW = w;
+      th.style.left = (tr.offsetLeft + f * w - tw / 2) + "px";
+      fill.style.width = (f * 100) + "%";
+    };
+    const set = clientX => {
+      const r = tr.getBoundingClientRect();
+      const f = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+      const v = Math.round((min + f * (max - min)) / step) * step;
+      if (String(v) !== inp.value) { inp.value = String(v); inp.dispatchEvent(new Event("input", { bubbles: true })); }
+      th.textContent = shown();
+      place();
+    };
+    row.addEventListener("pointerdown", e => {
+      e.preventDefault(); e.stopPropagation(); touched();
+      hint(name.toLowerCase(), row);
+      drag = true; clearTimeout(back); row.classList.add("on");
+      try { row.setPointerCapture(e.pointerId); } catch (err) {}
+      set(e.clientX);
+    });
+    row.addEventListener("pointermove", e => { if (drag) set(e.clientX); });
+    const end = () => {
+      if (!drag) return;
+      drag = false;
+      inp.dispatchEvent(new Event("change", { bubbles: true }));
+      back = setTimeout(() => { th.textContent = name; row.classList.remove("on"); place(); }, 900);
+    };
+    row.addEventListener("pointerup", end);
+    row.addEventListener("pointercancel", end);
+    // значение могли поменять в шторке / пресетом — подтягиваем
+    setInterval(() => { if (!drag) place(); }, 400);
+    requestAnimationFrame(place);
   }
 
   // ---------- сердце ----------

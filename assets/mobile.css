@@ -301,3 +301,46 @@ body.mobile #topbar .brand .dw-cap { display: block; margin-top: 4px; font: 500 
 body.mobile #topbar .brand .dw-cap { display: flex; justify-content: space-between; }
 body.mobile #topbar .brand .dw-cap b { font: inherit; color: inherit; letter-spacing: 0; }
 body.mobile.m-railed #topbar .brand svg.nl { height: 19px; }
+
+/* =====================================================
+   Ползунки PARTICLE / SIZE над панелью режимов: тонкая линия, бегунок — HUD-плашка с названием
+   ===================================================== */
+body.mobile #m-sliders { position: absolute; left: 14px; right: 14px; bottom: 58px; z-index: 6; display: flex; flex-direction: column; gap: 2px; }
+body.mobile #m-sliders .ms { position: relative; height: 30px; touch-action: none; }
+body.mobile #m-sliders .tr { position: absolute; left: 30px; right: 30px; top: 50%; height: 1px; background: rgba(255,255,255,.28); }
+body.mobile #m-sliders .fill { height: 100%; background: #F7343D; box-shadow: 0 0 6px rgba(247,52,61,.6); }
+body.mobile #m-sliders .th { position: absolute; top: 50%; transform: translateY(-50%); padding: 5px 9px; white-space: nowrap;
+  font: 500 8px/1 ui-monospace, "SF Mono", Menlo, "Courier New", monospace; letter-spacing: .14em; color: rgba(255,255,255,.85);
+  background: rgba(0,0,0,.62); border: 1px solid rgba(255,255,255,.22); border-radius: 6px;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); pointer-events: none; transition: border-color .2s; }
+body.mobile #m-sliders .ms.on .th { border-color: rgba(247,52,61,.85); color: #fff; }
+body.mobile.m-open #m-sliders { display: none; }
+
+/* «Экран»: только картинка и две кнопки — ФОТО слева внизу, РОЛИК справа внизу (выход — двойной тап) */
+body.mobile.show #m-sliders, body.mobile.show #m-modes button:not(.rec) { display: none !important; }
+body.mobile.show #m-modes { display: flex; left: auto; right: 16px; bottom: calc(16px + var(--sb)); }
+body.mobile.show #m-modes button.rec { flex: 0 0 auto; padding: 6px 16px; }
+body.mobile.m-railed.show #m-rail { display: flex; position: fixed; z-index: 22; flex-direction: column; top: auto; right: auto; left: 16px; bottom: calc(16px + var(--sb)); }
+body.mobile.show #m-rail button:not([data-k="photo"]) { display: none; }
+
+/* =====================================================
+   Подсказка при первом нажатии и вкладка «Справка» — тем же техническим шрифтом
+   ===================================================== */
+#m-hint { position: fixed; z-index: 95; max-width: 230px; padding: 9px 11px; border-radius: 8px;
+  background: rgba(0,0,0,.82); border: 1px solid rgba(247,52,61,.7); color: #ddd;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 8px 30px rgba(0,0,0,.5);
+  font: 12px/1.4 system-ui, -apple-system, sans-serif; animation: mHint .22s ease-out; transition: opacity .25s; }
+#m-hint.out { opacity: 0; }
+#m-hint b { display: block; margin-bottom: 3px; font: 600 10px/1.2 ui-monospace, "SF Mono", Menlo, "Courier New", monospace;
+  letter-spacing: .12em; text-transform: uppercase; color: #fff; }
+@keyframes mHint { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+body.mobile #m-help h3 { margin-top: 6px; }
+body.mobile #m-help .grp { margin: 14px 0 6px; }
+body.mobile #m-help .grp > i { display: block; margin-bottom: 6px; font: 500 9px/1 ui-monospace, "SF Mono", Menlo, "Courier New", monospace;
+  font-style: normal; letter-spacing: .16em; text-transform: uppercase; color: #F7343D; }
+body.mobile #m-help p { margin: 0; padding: 8px 0; border-bottom: 1px solid #1d1d1d; display: grid; grid-template-columns: 96px 1fr; gap: 10px;
+  font: 13px/1.4 system-ui, -apple-system, sans-serif; color: #bbb; }
+body.mobile #m-help p b { font: 600 10px/1.5 ui-monospace, "SF Mono", Menlo, "Courier New", monospace; letter-spacing: .08em;
+  text-transform: uppercase; color: #fff; }
+body.mobile #m-help .again { width: 100%; margin: 16px 0 6px; min-height: 42px; border-radius: 8px; border: 1px solid #2a2a2a;
+  background: #151515; color: #fff; font: 600 11px ui-monospace, "SF Mono", Menlo, "Courier New", monospace; letter-spacing: .06em; text-transform: uppercase; }

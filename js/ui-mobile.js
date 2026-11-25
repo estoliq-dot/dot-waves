@@ -220,7 +220,9 @@
     $$("#export-pop button").forEach(b => b.addEventListener("click", keepAwake));
 
     // формат при запуске — последний выбранный, в первый раз сторис 9:16 (во весь экран телефона)
-    const want = store.get("dw-m-format") || "1080x1920 (Story 9:16)";
+    // 16:9 на телефоне не держим: раньше «Экран» мог сохранить его как последний формат
+    let want = store.get("dw-m-format") || "1080x1920 (Story 9:16)";
+    if (/16:9/.test(want)) want = "1080x1920 (Story 9:16)";
     if (fmt.value !== want && [...fmt.options].some(o => o.value === want)) { fmt.value = want; fmt.dispatchEvent(new Event("change", { bubbles: true })); }
     fmt.addEventListener("change", () => { if (!document.body.classList.contains("show")) store.set("dw-m-format", fmt.value); });
     setOpen(false);

@@ -147,7 +147,17 @@ function computeMaxR(ep) {
 // MAIN DRAW LOOP
 // =====================================================
 
+// p5 вызывает draw() каждый кадр; ошибка внутри не должна останавливать анимацию — ловим и пишем один раз
+let drawErrAt = 0;
 function draw() {
+  try { drawFrame(); }
+  catch (e) {
+    const now = performance.now();
+    if (now - drawErrAt > 5000) { drawErrAt = now; console.error("Dot Waves: ошибка в кадре", e); }
+  }
+}
+
+function drawFrame() {
   if (frameCount % 15 === 1) loopInfoUI();
   paintBackground();
 
@@ -193,7 +203,11 @@ function draw() {
   updatePulses();   // импульсы от кнопки A
   if (typeof midiOutUpdate === "function") midiOutUpdate();   // движения → MIDI в Ableton (midi-out.js)
 
-  labels.frame.html(`Frame: ${floor(simFrame)}/${MAX_FRAMES} (${(MAX_FRAMES / EXPORT_FPS).toFixed(2)}s @ ${EXPORT_FPS}fps)`);
+  // подпись кадра — не каждый кадр и только если изменилась (каждая запись в страницу — лишний пересчёт вёрстки)
+  if (frameCount % 6 === 0 || isRecording) {
+    const ft = `Frame: ${floor(simFrame)}/${MAX_FRAMES} (${(MAX_FRAMES / EXPORT_FPS).toFixed(2)}s @ ${EXPORT_FPS}fps)`;
+    if (ft !== labels.frameText) { labels.frameText = ft; labels.frame.html(ft); }
+  }
 
   const shape = shapeSelect.value();
   // GPU (gpu.js); если WebGL2 нет или выбран CPU — считаем на процессоре
@@ -1952,9 +1966,12 @@ function smoothstep(a, b, x) {
   return t * t * (3 - 2 * t);
 }
 
+let debugEl = null, debugText = "";
 function updateDebug() {
-  const debugEl = select("#debug");
-  if (!debugEl) return;
+  // плашка параметров: только когда она видна, 4 раза в секунду и только если текст изменился
+  if (frameCount % 15 !== 0) return;
+  if (!debugEl) debugEl = select("#debug");
+  if (!debugEl || debugEl.elt.style.display === "none" || debugEl.elt.offsetParent === null && getComputedStyle(debugEl.elt).position !== "fixed") return;
 
   const lines = [
     `canvas: ${W}×${H} | mode: ${modeSelect ? modeSelect.value() : "?"} | render: ${GPU.enabled && GPU.ok ? "GPU" : "CPU"}`,
@@ -1972,5 +1989,6 @@ function updateDebug() {
       : `⏸ PAUSED`
   ];
 
-  debugEl.html(lines.join("\n"));
+  const t = lines.join("\n");
+  if (t !== debugText) { debugText = t; debugEl.html(t); }
 }

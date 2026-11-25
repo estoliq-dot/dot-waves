@@ -305,6 +305,13 @@ function gpuInit() {
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     Object.assign(GPU, { canvas, gl, prog });
+    // iOS / браузер может забрать видеокарту (нехватка памяти, свёрнутое приложение):
+    // пока её нет — рисуем на процессоре, вернулась — собираем всё заново
+    canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); GPU.ok = false; console.warn("GPU: контекст потерян"); });
+    canvas.addEventListener("webglcontextrestored", () => {
+      Object.assign(GPU, { ok: null, canvas: null, gl: null, prog: null, loc: {}, tex: {}, particlesRef: null, shadowVer: -1, w: 0, h: 0, audN: 0 });
+      gpuInit();
+    });
 
     const n = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS);
     for (let i = 0; i < n; i++) {

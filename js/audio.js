@@ -201,8 +201,12 @@ function audioHitUI(dt) {
 }
 
 function audioMeter() {
-  if (AUD.meterEl) AUD.meterEl.style.width = `${(AUD.env * 100).toFixed(1)}%`;
-  if (AUD.rawEl) AUD.rawEl.style.left = `${Math.min(100, AUD.raw * 300).toFixed(1)}%`;
+  // индикатор громкости: только когда его видно (шторка открыта) и только если сдвинулся заметно
+  const f = AUD.meterEl, r = AUD.rawEl;
+  if (!f || f.offsetParent === null) return;
+  const fw = `${Math.min(100, AUD.env * 100).toFixed(0)}%`, rl = `${Math.min(100, AUD.raw * 300).toFixed(0)}%`;
+  if (f.style.width !== fw) f.style.width = fw;
+  if (r && r.style.left !== rl) r.style.left = rl;
 }
 
 function audioStatus() {
