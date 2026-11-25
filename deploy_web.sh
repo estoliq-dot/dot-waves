@@ -13,7 +13,8 @@ else echo "Нет Node.js: brew install node, потом npx wrangler login"; ex
 DEMO_PROJECT=dot-waves-nl
 FULL_PROJECT=dw-2c04c623e6dec7d8
 
-"${WR[@]}" whoami >/dev/null 2>&1 || { echo "Сначала войди в Cloudflare: ${WR[*]} login"; exit 1; }
+# токен входа живёт недолго и обновляется сам при первом обращении — поэтому проверяем дважды
+"${WR[@]}" whoami >/dev/null 2>&1 || "${WR[@]}" whoami >/dev/null 2>&1 || { echo "Сначала войди в Cloudflare: ${WR[*]} login"; exit 1; }
 ./build_web.sh || exit 1
 "${WR[@]}" pages deploy web-demo --project-name "$DEMO_PROJECT" --branch main --commit-dirty=true 2>&1 | grep -E "Deployment complete|ERROR|✘"
 "${WR[@]}" pages deploy web      --project-name "$FULL_PROJECT" --branch main --commit-dirty=true 2>&1 | grep -E "Deployment complete|ERROR|✘"
