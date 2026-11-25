@@ -225,9 +225,11 @@
     // ---------- верхняя строка ----------
     // логотип NL — те же векторные контуры, что в рамке фотобудки (sketch.js); в демо их нет — тогда буквы
     const nlLogo = typeof NL_LOGO_PATHS !== "undefined" && NL_LOGO_PATHS.length
-      ? `<svg class="nl" viewBox="0 0 1080 194" role="img" aria-label="NL"><g fill="currentColor">${NL_LOGO_PATHS.map(d => `<path d="${d}"/>`).join("")}</g></svg>`
+      ? `<svg class="nl" viewBox="0 0 1080 194" role="img" aria-label="NL 4X4"><g fill="currentColor">${NL_LOGO_PATHS.map(d => `<path d="${d}"/>`).join("")}</g>` +
+        (typeof NL_4X4_PATH === "string" ? `<path d="${NL_4X4_PATH}" fill="#fff"/>` : "") + `</svg>`
       : "<b>NL</b>";
-    const brand = el("div", "brand", `${nlLogo}<span>Dot Waves β</span>`);
+    // под логотипом мелко — DOT WAVES (видно на телефоне; на компьютере рядом остаётся «Dot Waves β»)
+    const brand = el("div", "brand", `<div class="nl-lock">${nlLogo}<i class="dw-cap">${[..."DOT WAVES"].map(ch => `<b>${ch === " " ? "&nbsp;" : ch}</b>`).join("")}</i></div><span>Dot Waves β</span>`);
     const gPlay = el("div", "grp"); gPlay.appendChild(playBtn.elt);
     const tl = el("div", "timeline");
     const tlRow = frameSlider.elt.closest(".row");

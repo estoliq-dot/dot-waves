@@ -104,7 +104,7 @@
     // жесты скелета чувствительнее (80 %), человек на полотне — абстрактная фигура из мерцающих точек NL
     const gs = $('[data-preset="Gesture sensitivity"]');
     if (gs) { gs.value = "80"; gs.dispatchEvent(new Event("input", { bubbles: true })); }
-    if (typeof KINECT !== "undefined") { KINECT.inStyle = 1; KINECT.hideInside = true; }
+    if (typeof KINECT !== "undefined") { KINECT.inStyle = 1; KINECT.hideInside = true; }   // чернота внутри, край растворяется
 
     // без эмодзи: подписи панели и подсказки — чистым текстом (в т.ч. то, что движок переписывает на лету)
     noEmoji(document.body);
@@ -112,6 +112,10 @@
       if (m.type === "characterData") noEmojiNode(m.target);
       m.addedNodes && m.addedNodes.forEach(n => noEmoji(n));
     })).observe(document.body, { subtree: true, childList: true, characterData: true });
+
+    // ---------- сердце: красное пятно на груди, бьётся в такт ----------
+    const drawPoseOrig = window.drawPose;
+    window.drawPose = function () { if (drawPoseOrig) drawPoseOrig(); drawHeart(); };
 
     // ---------- бездействие → живые сцены ----------
     ["pointerdown", "touchstart", "keydown"].forEach(t => window.addEventListener(t, touched, { capture: true, passive: true }));
@@ -137,8 +141,10 @@
     n.checked = !n.checked;
     n.dispatchEvent(new Event("change", { bubbles: true }));
     // вместе с камерой — скелет: резкие движения рук, головы, колен пускают волны
-    const pose = $('[data-preset="Pose On"]');
-    if (pose && pose.checked !== n.checked) { pose.checked = n.checked; pose.dispatchEvent(new Event("change", { bubbles: true })); }
+    ["Pose On", "Pose Draw", "Pose Follow"].forEach(key => {
+      const c = $(`[data-preset="${key}"]`);
+      if (c && c.checked !== n.checked) { c.checked = n.checked; c.dispatchEvent(new Event("change", { bubbles: true })); }
+    });
     if (n.checked) { camMirror(); say("Встань в кадр — волны огибают тебя, взмахни рукой"); }
   }
 
@@ -157,6 +163,62 @@
     box.querySelector(".b").addEventListener("click", () => { done(); go(); });
     box.querySelector(".c").addEventListener("click", done);
     box.addEventListener("click", e => { if (e.target === box) done(); });
+  }
+
+  // ---------- сердце ----------
+  // Только когда в кадре похоже на человека: скелет нашёл плечи, или силуэт — вертикальная фигура разумного размера.
+  // Место — грудь, ближе к левому плечу человека (у скелета это плечо известно, у силуэта — по зеркалу камеры).
+  // Пульс «тук-тук» на каждой доле темпа (beatPos); между ударами — едва тлеет.
+  const HEART = { x: 0, y: 0, r: 0, a: 0, box: null, boxT: 0 };
+  function heartSpot() {
+    if (typeof KINECT === "undefined" || !KINECT.enabled || !KINECT.mask) return null;
+    const now = performance.now();
+    // скелет: середина плеч, чуть вниз и к левому плечу
+    if (typeof POSE !== "undefined" && POSE.on && POSE.people.length) {
+      const p = POSE.people[0], A = p.anchors || {};
+      if (now - p.seen < 600 && A.shL && A.shR) {
+        const mx = (A.shL.x + A.shR.x) / 2, my = (A.shL.y + A.shR.y) / 2, sw = Math.hypot(A.shL.x - A.shR.x, A.shL.y - A.shR.y);
+        if (sw > 20) return { x: mx + (A.shL.x - mx) * 0.32, y: my + sw * 0.32, r: sw * 0.2 };
+      }
+    }
+    // силуэт: рамка маски раз в ~200 мс
+    if (now - HEART.boxT > 200) {
+      HEART.boxT = now;
+      const cols = KINECT.mCols, rows = KINECT.mRows, m = KINECT.mask, C = KINECT.CELL;
+      let x0 = cols, x1 = -1, y0 = rows, y1 = -1, n = 0, sx = 0;
+      for (let y = 0; y < rows; y += 2) for (let x = 0; x < cols; x += 2) if (m[y * cols + x]) { n++; sx += x; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      const frac = n * 4 / (cols * rows);
+      const w = (x1 - x0) * C, h = (y1 - y0) * C;
+      HEART.box = n && frac > 0.02 && frac < 0.6 && h > w * 0.8 ? { cx: (sx / n) * C, top: y0 * C, h, w } : null;
+    }
+    const b = HEART.box;
+    if (!b) return null;
+    const side = KINECT.mirror ? -1 : 1;           // фронтальная (зеркало): левое плечо человека — слева на экране
+    return { x: b.cx + side * b.w * 0.09, y: b.top + b.h * 0.3, r: Math.min(b.w, b.h) * 0.09 };
+  }
+  function drawHeart() {
+    if (typeof isRecording !== "undefined" && isRecording) return;
+    const s = heartSpot();
+    HEART.a += ((s ? 1 : 0) - HEART.a) * 0.08;      // плавно появляется / гаснет
+    if (HEART.a < 0.02) return;
+    if (s) {
+      const k = HEART.r ? 0.25 : 1;
+      HEART.x += (s.x - HEART.x) * k; HEART.y += (s.y - HEART.y) * k; HEART.r += (s.r - HEART.r) * k;
+    }
+    const f = ((typeof beatPos === "number" ? beatPos : performance.now() / 600) % 1 + 1) % 1;
+    const beat = Math.exp(-((f / 0.07) ** 2)) + 0.65 * Math.exp(-(((f - 0.2) / 0.07) ** 2));   // тук-тук
+    const a = HEART.a * (0.12 + 0.88 * Math.min(1, beat));
+    const r = Math.max(10, HEART.r) * (1 + 0.25 * beat);
+    const ctx = drawingContext;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const g = ctx.createRadialGradient(HEART.x, HEART.y, 0, HEART.x, HEART.y, r);
+    g.addColorStop(0, `rgba(247,52,61,${(0.95 * a).toFixed(3)})`);
+    g.addColorStop(0.35, `rgba(247,52,61,${(0.55 * a).toFixed(3)})`);
+    g.addColorStop(1, "rgba(247,52,61,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(HEART.x, HEART.y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
   }
 
   // ---------- без эмодзи ----------
@@ -191,12 +253,40 @@
 
   // ---------- 📱 Наклон: гироскоп двигает источник волн, встряхивание — всплеск ----------
   let shakeT = 0, lastAcc = null;
+  // Наклон: источник волн ползает по краю экрана — в ту сторону, куда наклонён телефон (как шарик по краю).
+  // Почти ровно — источник стоит, где был. Сильный наклон — плюс частые всплески оттуда.
+  const TILT = { x: null, y: null, tx: 0, ty: 0, t: 0, lastPulse: 0 };
   function onOrient(e) {
     if (!FX.tilt || e.gamma == null) return;
-    const clamp = v => Math.max(-1, Math.min(1, v));
-    // держим телефон под ~45°: наклон влево-вправо — X, к себе / от себя — Y
-    GP.epOff.x = clamp(e.gamma / 35) * W * 0.45;
-    GP.epOff.y = -clamp((e.beta - 45) / 30) * H * 0.55;
+    // держим телефон под ~45°: вбок — gamma, к себе / от себя — beta
+    const dx = e.gamma, dy = e.beta - 45, mag = Math.hypot(dx, dy);
+    if (mag > 7) {
+      // луч из центра холста в сторону наклона → точка на краю
+      const cx = W / 2, cy = H / 2, ux = dx / mag, uy = dy / mag;
+      const tx = ux ? (ux > 0 ? W - cx : -cx) / ux : Infinity, ty = uy ? (uy > 0 ? H - cy : -cy) / uy : Infinity;
+      const t = Math.min(Math.abs(tx), Math.abs(ty));
+      TILT.tx = Math.max(0, Math.min(W, cx + ux * t));
+      TILT.ty = Math.max(0, Math.min(H, cy + uy * t));
+      TILT.mag = Math.min(1, (mag - 7) / 35);
+    } else TILT.mag = 0;
+    if (!TILT.raf) TILT.raf = requestAnimationFrame(tiltStep);
+  }
+  function tiltStep() {
+    TILT.raf = 0;
+    if (!FX.tilt) return;
+    if (TILT.x === null) { TILT.x = W / 2; TILT.y = H; }
+    // плавно ползёт к цели (по краю), быстрее при сильном наклоне
+    const k = 0.08 + 0.17 * (TILT.mag || 0);
+    TILT.x += (TILT.tx - TILT.x) * k; TILT.y += (TILT.ty - TILT.y) * k;
+    if (!TILT.tx && !TILT.ty) { TILT.x = W / 2; TILT.y = H; }
+    GP.epOff.x = TILT.x - W / 2;
+    GP.epOff.y = TILT.y - H;
+    const now = performance.now();
+    if (TILT.mag > 0.35 && now - TILT.lastPulse > 900 - 600 * TILT.mag) {
+      TILT.lastPulse = now;
+      firePulse(epC.x, epC.y, 0.9 + TILT.mag);
+    }
+    if (Math.abs(TILT.tx - TILT.x) > 0.5 || Math.abs(TILT.ty - TILT.y) > 0.5 || TILT.mag > 0.35) TILT.raf = requestAnimationFrame(tiltStep);
   }
   function onMotion(e) {
     if (!FX.tilt) return;

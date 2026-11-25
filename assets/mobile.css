@@ -282,15 +282,22 @@ body.mobile #live-thumb .m-flip svg { width: 16px; height: 16px; stroke-width: 1
 /* бегунок ползунков — маленький логотип NL (красный, 1080×194) вместо кружка; зона касания остаётся удобной */
 body.mobile input[type=range], #m-clip input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; }
 body.mobile input[type=range]::-webkit-slider-thumb, #m-clip input[type=range]::-webkit-slider-thumb {
-  -webkit-appearance: none; appearance: none; width: 40px; height: 24px; margin-top: -10px; border: 0; border-radius: 0;
-  box-shadow: none; background: transparent center / 34px auto no-repeat
+  -webkit-appearance: none; appearance: none; width: 48px; height: 26px; margin-top: -11px; border: 0; border-radius: 0;
+  box-shadow: none; background: transparent center / 42px auto no-repeat
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1080 194'%3E%3Cg fill='%23F7343D'%3E%3Cpath d='M743.749 88.1203V0H593.075V194H1080V88.1203H743.749Z'/%3E%3Cpath d='M407.487 0.0533182V85.0053L152.374 1.13027L148.935 0L0 0.0533182V193H150.67V108.368L404.83 191.88L408.258 193H558.157V0.0533182H407.487Z'/%3E%3C/g%3E%3C/svg%3E");
   filter: drop-shadow(0 1px 3px rgba(0,0,0,.8)); }
 body.mobile input[type=range]::-moz-range-thumb, #m-clip input[type=range]::-moz-range-thumb {
-  width: 34px; height: 8px; border: 0; border-radius: 0; background: center / contain no-repeat
+  width: 42px; height: 8px; border: 0; border-radius: 0; background: center / contain no-repeat
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1080 194'%3E%3Cg fill='%23F7343D'%3E%3Cpath d='M743.749 88.1203V0H593.075V194H1080V88.1203H743.749Z'/%3E%3Cpath d='M407.487 0.0533182V85.0053L152.374 1.13027L148.935 0L0 0.0533182V193H150.67V108.368L404.83 191.88L408.258 193H558.157V0.0533182H407.487Z'/%3E%3C/g%3E%3C/svg%3E"); }
 #m-clip input[type=range] { height: 28px; }
 #m-clip input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: #2a2a2a; }
 
 /* шторка открыта — колонка кнопок не мешает */
 body.mobile.m-open #m-rail { display: none !important; }
+
+/* логотип NL 4X4 + DOT WAVES мелко под ним */
+body.mobile #topbar .brand .dw-cap { display: block; margin-top: 4px; font: 500 7px/1 ui-monospace, "SF Mono", Menlo, "Courier New", monospace;
+  font-style: normal; color: rgba(255,255,255,.75); text-shadow: 0 1px 4px rgba(0,0,0,.9); }
+body.mobile #topbar .brand .dw-cap { display: flex; justify-content: space-between; }
+body.mobile #topbar .brand .dw-cap b { font: inherit; color: inherit; letter-spacing: 0; }
+body.mobile.m-railed #topbar .brand svg.nl { height: 19px; }
