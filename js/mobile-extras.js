@@ -25,6 +25,7 @@
     full: SVG('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'),
     down: SVG('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
     tilt: SVG('<rect x="7" y="3" width="10" height="18" rx="2" transform="rotate(-14 12 12)"/><path d="M11.5 17.5h1"/>'),
+    flip: SVG('<path d="M20 12a8 8 0 0 1-13.7 5.6M4 12a8 8 0 0 1 13.7-5.6"/><path d="M17.7 3v3.6h-3.6M6.3 21v-3.6h3.6"/>'),
     cam: SVG('<circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/>'),
     rec: '<b class="dot"></b>'
   };
@@ -74,14 +75,19 @@
       const b = document.createElement("button");
       b.dataset.k = k;
       b.innerHTML = `${ICON[k]}<span>${LABEL[k]}</span>`;
-      b.addEventListener("click", e => { e.stopPropagation(); touched(); orig[k].click(); });
+      b.addEventListener("click", e => {
+        e.stopPropagation(); touched();
+        if (k === "sound" && !AUD.mic && typeof playerPlaying === "function" && playerPlaying()) return micAsk(() => orig[k].click());
+        orig[k].click();
+      });
       rail.appendChild(b);
     });
     document.body.appendChild(rail);
     document.body.classList.add("m-railed");
     setInterval(() => $$("#m-rail button").forEach(b => {
       const o = orig[b.dataset.k];
-      b.classList.toggle("on", !!o && o.classList.contains("on"));
+      // «Звук» — это микрофон: горит, только когда он включён (волны от плеера сюда не считаются)
+      b.classList.toggle("on", b.dataset.k === "sound" ? !!AUD.mic : !!o && o.classList.contains("on"));
       b.classList.toggle("wait", !!o && o.classList.contains("wait"));
     }), 300);
 
@@ -89,11 +95,23 @@
     const thumb = $("#live-thumb");
     if (thumb) {
       const flip = document.createElement("button");
-      flip.className = "m-flip"; flip.textContent = "⟲"; flip.title = "Фронтальная / задняя камера";
+      flip.className = "m-flip"; flip.innerHTML = ICON.flip; flip.title = "Фронтальная / задняя камера";
       flip.addEventListener("click", e => { e.stopPropagation(); touched(); camFlip(); });
       thumb.appendChild(flip);
     }
     camMirror();
+
+    // жесты скелета чувствительнее (80 %), человек на полотне — абстрактная фигура из мерцающих точек NL
+    const gs = $('[data-preset="Gesture sensitivity"]');
+    if (gs) { gs.value = "80"; gs.dispatchEvent(new Event("input", { bubbles: true })); }
+    if (typeof KINECT !== "undefined") { KINECT.inStyle = 1; KINECT.hideInside = true; }
+
+    // без эмодзи: подписи панели и подсказки — чистым текстом (в т.ч. то, что движок переписывает на лету)
+    noEmoji(document.body);
+    new MutationObserver(ms => ms.forEach(m => {
+      if (m.type === "characterData") noEmojiNode(m.target);
+      m.addedNodes && m.addedNodes.forEach(n => noEmoji(n));
+    })).observe(document.body, { subtree: true, childList: true, characterData: true });
 
     // ---------- бездействие → живые сцены ----------
     ["pointerdown", "touchstart", "keydown"].forEach(t => window.addEventListener(t, touched, { capture: true, passive: true }));
@@ -118,7 +136,43 @@
     if (!n) return;
     n.checked = !n.checked;
     n.dispatchEvent(new Event("change", { bubbles: true }));
-    if (n.checked) { camMirror(); say("Встань в кадр — волны будут огибать тебя"); }
+    // вместе с камерой — скелет: резкие движения рук, головы, колен пускают волны
+    const pose = $('[data-preset="Pose On"]');
+    if (pose && pose.checked !== n.checked) { pose.checked = n.checked; pose.dispatchEvent(new Event("change", { bubbles: true })); }
+    if (n.checked) { camMirror(); say("Встань в кадр — волны огибают тебя, взмахни рукой"); }
+  }
+
+  // микрофон при играющей музыке: динамик телефона попадёт в микрофон, и волны будут слушать музыку, а не зал
+  function micAsk(go) {
+    const box = document.createElement("div");
+    box.id = "m-ask";
+    box.innerHTML = `<div class="card"><b>Микрофон</b>
+      <p>Сначала лучше выключить музыку: микрофон услышит её из динамика, и волны будут реагировать на трек, а не на звук вокруг.</p>
+      <button class="a">Выключить музыку и включить микрофон</button>
+      <button class="b">Включить вместе с музыкой</button>
+      <button class="c">Отмена</button></div>`;
+    document.body.appendChild(box);
+    const done = () => box.remove();
+    box.querySelector(".a").addEventListener("click", () => { playerPause(); done(); go(); });
+    box.querySelector(".b").addEventListener("click", () => { done(); go(); });
+    box.querySelector(".c").addEventListener("click", done);
+    box.addEventListener("click", e => { if (e.target === box) done(); });
+  }
+
+  // ---------- без эмодзи ----------
+  const EMOJI = /\s?(?:\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}])\uFE0F?\u200D?/gu;
+  function noEmojiNode(t) {
+    if (!t || t.nodeType !== 3 || !EMOJI.test(t.nodeValue)) return;
+    EMOJI.lastIndex = 0;
+    const v = t.nodeValue.replace(EMOJI, "").replace(/^\s+/, m => (t.previousSibling ? m : ""));
+    if (v !== t.nodeValue) t.nodeValue = v;
+  }
+  function noEmoji(root) {
+    if (!root) return;
+    if (root.nodeType === 3) return noEmojiNode(root);
+    if (root.nodeType !== 1 || root.closest && root.closest("svg")) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let n; while ((n = w.nextNode())) noEmojiNode(n);
   }
   // фронтальная — как в зеркале, задняя (основная) — как есть
   function camMirror() {
@@ -294,8 +348,8 @@
   function idleTick() {
     const idle = performance.now() - FX.idleT;
     // подсказки — по одной, вовремя
-    if (idle > 6000 && !FX.hinted.finger && performance.now() > 15000) { FX.hinted.finger = true; say("Проведи пальцем по волнам 〰"); }
-    if (!FX.hinted.rec && performance.now() > 40000 && !FX.rec) { FX.hinted.rec = true; say("Сними ролик — кнопка ● внизу"); }
+    if (idle > 6000 && !FX.hinted.finger && performance.now() > 15000) { FX.hinted.finger = true; say("Проведи пальцем по волнам"); }
+    if (!FX.hinted.rec && performance.now() > 40000 && !FX.rec) { FX.hinted.rec = true; say("Сними ролик — кнопка «Ролик» внизу"); }
     if (idle > 10000 && !FX.scene && !FX.rec) sceneStart();
   }
 

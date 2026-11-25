@@ -256,7 +256,7 @@ function playerIntroShow() {
     ? `<svg class="nl" viewBox="0 0 1080 194"><g fill="currentColor">${NL_LOGO_PATHS.map(d => `<path d="${d}"/>`).join("")}</g></svg>` : "";
   const box = document.createElement("div");
   box.id = "dw-intro";
-  box.innerHTML = `${nl}<div class="t">DOT WAVES</div><div class="go">▶</div>
+  box.innerHTML = `${nl}<div class="t">DOT WAVES</div><div class="go"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5.5v13l10.5-6.5z" fill="#fff"/></svg></div>
     <div class="s">${touch ? "Коснись" : "Кликни"} — включится звук<small>волны играют под музыку${touch ? " · води пальцем по волнам" : ""}</small></div>`;
   document.body.appendChild(box);
   const start = e => {
@@ -265,7 +265,7 @@ function playerIntroShow() {
     box.classList.add("out");
     setTimeout(() => box.remove(), 500);
     playerPlay();
-    if (touch && typeof window.dwSay === "function") setTimeout(() => window.dwSay("Проведи пальцем по волнам 〰"), 900);
+    if (touch && typeof window.dwSay === "function") setTimeout(() => window.dwSay("Проведи пальцем по волнам"), 900);
   };
   box.addEventListener("click", start, { once: true });
   window.addEventListener("keydown", start, true);

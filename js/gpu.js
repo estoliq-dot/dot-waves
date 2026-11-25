@@ -45,12 +45,15 @@ uniform int uKin;            // тени от людей активны
 uniform sampler2D uShadow;   // BINS x 6: по 2 строки на эпицентр
 uniform int uBins;
 uniform int uHide;
+uniform int uInStyle;        // внутри людей: 0 — точек нет (чёрный силуэт), 1 — мелкие мерцающие точки цвета uInColor
 uniform sampler2D uKMask;    // маска людей (клетки)
 uniform float uKCell;
 uniform float uPulsePow;     // pulsePowerNow: сила фронта импульсов (не гасится вместе с полем)
 uniform float uBaseThick;
 
 out float vSz;
+out float vIn;            // 1 — точка внутри человека (стиль «точки», uInStyle = 1)
+out float vTw;
 out float vRot;
 out float vPS;
 
@@ -181,13 +184,23 @@ void main() {
   acc = vec4(0.0);
   setBase();
 
+  vIn = 0.0; vTw = 1.0;
   if (uHide == 1) {
     ivec2 ks = textureSize(uKMask, 0);
-    ivec2 c = ivec2(floor(gP / uKCell));
+    // в стиле «точки» край человека рваный: маску проверяем со случайным сдвигом (± ~3 клетки) — контур рассыпается
+    vec2 jit = uInStyle == 1 ? (vec2(fnoise(vec3(gP * 0.05, 1.7)), fnoise(vec3(gP * 0.05, 7.3))) - 0.5) * uKCell * 7.0 : vec2(0.0);
+    ivec2 c = ivec2(floor((gP + jit) / uKCell));
     if (c.x >= 0 && c.y >= 0 && c.x < ks.x && c.y < ks.y && texelFetch(uKMask, c, 0).r > 0.0) {
-      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-      gl_PointSize = 0.0;
-      return;
+      if (uInStyle == 0) {
+        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        gl_PointSize = 0.0;
+        return;
+      }
+      // человек — абстрактная фигура из мелких мерцающих точек: половина точек гаснет, остальные дышат
+      float n = fnoise(vec3(gP.x * 0.011, gP.y * 0.011, uT * 0.0025));
+      vIn = 1.0;
+      vTw = smoothstep(0.32, 0.66, n);
+      if (vTw < 0.12) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }   // часть точек гаснет — фигура «дышит»
     }
   }
 
@@ -214,7 +227,7 @@ void main() {
   }
 
   vec2 pos = clamp(gP + acc.xy + acc.zw, vec2(-20.0), uRes + 20.0);
-  float sz = aBase.z;
+  float sz = aBase.z * (vIn > 0.5 ? 0.55 + 0.45 * vTw : 1.0);
   vSz = sz;
   vRot = aBase.w + (acc.z + acc.w) * 0.02;
   float ps = ceil(sz * (uShape == 2 ? 2.0 : 1.5)) + 3.0;
@@ -229,7 +242,10 @@ precision highp int;
 in float vSz;
 in float vRot;
 in float vPS;
+in float vIn;
+in float vTw;
 uniform vec3 uColor;
+uniform vec3 uInColor;
 uniform int uShape;
 out vec4 outColor;
 
@@ -264,7 +280,8 @@ void main() {
   }
   float a = clamp(0.5 - d, 0.0, 1.0);   // сглаживание края по площади пикселя
   if (a <= 0.0) discard;
-  outColor = vec4(uColor * a, a);
+  a *= mix(1.0, 0.55 + 0.45 * vTw, vIn);
+  outColor = vec4(mix(uColor, uInColor, vIn) * a, a);
 }`;
 
 function gpuCompile(gl, type, src) {
@@ -446,6 +463,8 @@ function gpuRender(shape) {
   gl.uniform1i(L.uKin, kinOn ? 1 : 0);
   gl.uniform1i(L.uBins, KINECT.BINS);
   gl.uniform1i(L.uHide, kinOn && KINECT.hideInside ? 1 : 0);
+  gl.uniform1i(L.uInStyle, KINECT.inStyle ? 1 : 0);
+  gl.uniform3fv(L.uInColor, hexToRGB(KINECT.inColor || "#F7343D"));
   gl.uniform1f(L.uKCell, KINECT.CELL);
 
   gl.uniform1f(L.uPulsePow, pulsePowerNow);

@@ -24,6 +24,8 @@ const KINECT = {
   mirror: true,
   zoom: 1, offX: 0, offY: 0,
   hideInside: true,
+  inStyle: 0,         // внутри людей: 0 — точек нет (чёрный силуэт), 1 — мелкие мерцающие точки (телефон)
+  inColor: "#F7343D",
   smooth: 0.5,
 
   // фон (калибровка пустой сцены)

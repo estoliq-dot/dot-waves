@@ -227,3 +227,70 @@ body.mobile #m-modes button.rec.on .dot { background: #fff; animation: mRec 1s s
   letter-spacing: -.02em; background: #1a1a1a; border: 1px solid #2a2a2a; color: #fff; }
 #m-clip .acts .video { background: #F7343D; border-color: #F7343D; }
 #m-save { z-index: 80; }
+
+/* =====================================================
+   Технический HUD (как плашка параметров полотна в полной версии):
+   моноширинный шрифт, тонкая светлая рамка, тёмное стекло, мягкие углы, тонкие иконки.
+   ===================================================== */
+body.mobile { --hud-font: 500 10px/1.15 ui-monospace, "SF Mono", SFMono-Regular, Menlo, "Courier New", monospace;
+  --hud-bg: rgba(0,0,0,.55); --hud-line: rgba(255,255,255,.16); --hud-fg: rgba(255,255,255,.82); }
+body.mobile #m-rail button, body.mobile #m-modes button, body.mobile.m-railed #topbar .chip.pm {
+  font: var(--hud-font); letter-spacing: .08em; text-transform: uppercase; color: var(--hud-fg);
+  background: var(--hud-bg); border: 1px solid var(--hud-line); border-radius: 8px;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+body.mobile #m-rail { gap: 6px; }
+body.mobile #m-rail button { width: 44px; height: 44px; padding: 8px 0 0; gap: 4px; }
+body.mobile #m-rail button svg { width: 17px; height: 17px; stroke-width: 1.4; }
+body.mobile #m-rail button span { font: var(--hud-font); font-size: 7px; letter-spacing: .06em; transform: none; opacity: .75; }
+body.mobile #m-rail button.on { border-color: rgba(247,52,61,.75); }
+body.mobile #m-rail button.on::after, body.mobile #m-rail button.wait::after { top: 4px; right: 4px; width: 5px; height: 5px; }
+
+body.mobile #m-modes button { min-height: 38px; gap: 7px; font-size: 10px; }
+body.mobile #m-modes button i svg { width: 15px; height: 15px; stroke-width: 1.4; }
+body.mobile #m-modes button span { opacity: 1; }
+body.mobile #m-modes button.on { background: var(--hud-bg); border-color: rgba(247,52,61,.75); color: #fff; }
+body.mobile #m-modes button .dot { width: 8px; height: 8px; }
+body.mobile #m-modes button.rec.on { background: rgba(247,52,61,.8); border-color: #F7343D; }
+
+/* плеер: тонкие значки вместо ▶ ⏸ ⏭ */
+body.mobile.m-railed #topbar .chip.pm { min-height: 30px; padding: 5px 10px 5px 26px; position: relative; font-size: 10px; }
+body.mobile.m-railed #topbar .chip.pm::before { display: block; content: ""; position: absolute; left: 9px; top: 50%; width: 11px; height: 11px;
+  margin: -5.5px 0 0; border-radius: 0; background: center / contain no-repeat
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 1.5v9l7.5-4.5z' fill='white'/%3E%3C/svg%3E"); }
+body.mobile.m-railed #topbar .chip.pm-play.on::before { background-image:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 1.5h2v9H3zM7 1.5h2v9H7z' fill='white'/%3E%3C/svg%3E"); }
+body.mobile.m-railed #topbar .chip.pm-next { width: 32px; padding: 0; color: transparent; }
+body.mobile.m-railed #topbar .chip.pm-next::before { left: 50%; margin-left: -5.5px; background-image:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1.5 1.5v9l6-4.5zM8.5 1.5h2v9h-2z' fill='white'/%3E%3C/svg%3E"); }
+body.mobile.m-railed #topbar .chip.pm-play.on { border-color: rgba(247,52,61,.75); }
+body.mobile #live-thumb .m-flip { display: flex; align-items: center; justify-content: center; }
+body.mobile #live-thumb .m-flip svg { width: 16px; height: 16px; stroke-width: 1.6; }
+
+/* просмотр ролика и вопрос про микрофон — тем же шрифтом */
+#m-clip .head b, #m-ask b { font: 600 12px ui-monospace, "SF Mono", Menlo, "Courier New", monospace; letter-spacing: .1em; text-transform: uppercase; color: #fff; }
+#m-clip .acts button { font: 600 11px ui-monospace, "SF Mono", Menlo, "Courier New", monospace; letter-spacing: .06em; border-radius: 8px; }
+#m-clip .x { border-radius: 8px; }
+#m-ask { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; }
+#m-ask .card { width: 100%; background: rgba(12,12,12,.96); border-top: 1px solid #222; padding: 16px 16px calc(18px + var(--sb, 0px));
+  display: flex; flex-direction: column; gap: 8px; }
+#m-ask p { margin: 2px 0 6px; font: 13px/1.45 system-ui, -apple-system, sans-serif; color: #bbb; }
+#m-ask button { min-height: 44px; border-radius: 8px; border: 1px solid #2a2a2a; background: #161616; color: #fff;
+  font: 600 11px ui-monospace, "SF Mono", Menlo, "Courier New", monospace; letter-spacing: .05em; text-transform: uppercase; }
+#m-ask button.a { background: #F7343D; border-color: #F7343D; }
+#m-ask button.c { background: transparent; border-color: transparent; color: #888; }
+
+/* бегунок ползунков — маленький логотип NL (красный, 1080×194) вместо кружка; зона касания остаётся удобной */
+body.mobile input[type=range], #m-clip input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; }
+body.mobile input[type=range]::-webkit-slider-thumb, #m-clip input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 40px; height: 24px; margin-top: -10px; border: 0; border-radius: 0;
+  box-shadow: none; background: transparent center / 34px auto no-repeat
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1080 194'%3E%3Cg fill='%23F7343D'%3E%3Cpath d='M743.749 88.1203V0H593.075V194H1080V88.1203H743.749Z'/%3E%3Cpath d='M407.487 0.0533182V85.0053L152.374 1.13027L148.935 0L0 0.0533182V193H150.67V108.368L404.83 191.88L408.258 193H558.157V0.0533182H407.487Z'/%3E%3C/g%3E%3C/svg%3E");
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,.8)); }
+body.mobile input[type=range]::-moz-range-thumb, #m-clip input[type=range]::-moz-range-thumb {
+  width: 34px; height: 8px; border: 0; border-radius: 0; background: center / contain no-repeat
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1080 194'%3E%3Cg fill='%23F7343D'%3E%3Cpath d='M743.749 88.1203V0H593.075V194H1080V88.1203H743.749Z'/%3E%3Cpath d='M407.487 0.0533182V85.0053L152.374 1.13027L148.935 0L0 0.0533182V193H150.67V108.368L404.83 191.88L408.258 193H558.157V0.0533182H407.487Z'/%3E%3C/g%3E%3C/svg%3E"); }
+#m-clip input[type=range] { height: 28px; }
+#m-clip input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: #2a2a2a; }
+
+/* шторка открыта — колонка кнопок не мешает */
+body.mobile.m-open #m-rail { display: none !important; }
