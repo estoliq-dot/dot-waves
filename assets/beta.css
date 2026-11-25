@@ -40,6 +40,10 @@
 #topbar .chip.on { color: #7be08f; border-color: #1f4a28; } #topbar .chip.on::before { background: #39d25a; }
 #topbar .export-btn { background: #4a1a1a; border-color: #6b2828; }
 #topbar .icon-btn { min-width: 34px; }
+/* плеер в строке */
+#topbar .chip.pm-play { max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
+#topbar .chip.pm-next::before { display: none; }
+#topbar .chip[hidden] { display: none; }
 
 /* меню экспорта */
 #export-pop {

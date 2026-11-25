@@ -28,6 +28,7 @@ async function playerLoad() {
   playerFillSelect();
   playerUI();
   if (typeof remoteStateSoon === "function") remoteStateSoon();
+  playerIntro();
 }
 
 function playerEl() {
@@ -126,6 +127,7 @@ function playerFillSelect() {
 
 function playerUI() {
   const u = PLAYER.ui;
+  playerChipsUI();
   if (!u.play) return;
   u.play.textContent = playerPlaying() ? "⏸" : "▶";
   if (u.sel && PLAYER.idx >= 0 && u.sel.value !== String(PLAYER.idx)) u.sel.value = String(PLAYER.idx);
@@ -187,4 +189,81 @@ function buildPlayerUI() {
     (сила, чувствительность, «волна улетает от центра»). Громкость плеера на волны не влияет.</div>`).parent(ui);
 
   playerLoad();
+}
+
+// ---------- кнопка плеера в верхней строке (чипы рядом с «Камера / Звук») ----------
+function playerChips() {
+  const mk = (cls, title) => { const c = document.createElement("span"); c.className = "chip pm " + cls; c.title = title; return c; };
+  const play = mk("pm-play", "Плеер: пауза / играть"), next = mk("pm-next", "Следующий трек");
+  next.textContent = "⏭";
+  play.addEventListener("click", playerToggle);
+  next.addEventListener("click", playerNext);
+  PLAYER.chips = { play, next };
+  playerChipsUI();
+  return [play, next];
+}
+
+function playerChipsUI() {
+  const c = PLAYER.chips;
+  if (!c) return;
+  const has = PLAYER.list.length > 0;
+  c.play.hidden = c.next.hidden = !has;
+  if (!has) return;
+  const t = PLAYER.list[PLAYER.idx];
+  const on = playerPlaying();
+  c.play.className = "chip pm pm-play" + (on ? " on" : "");
+  const label = `${on ? "⏸" : "▶"} ${t ? t.title : "Музыка"}`;
+  if (c.play.textContent !== label) c.play.textContent = label;
+}
+
+// ---------- вход на сайт: музыка сразу ----------
+// Браузеры не дают сайту включить звук до первого касания. Пробуем сразу; не вышло —
+// фирменная заставка поверх живых волн: первое касание / клик / клавиша запускает трек.
+// В приложении на Маке (localhost) сами ничего не включаем — там музыкой рулит диджей.
+function playerIntro() {
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || !PLAYER.list.length || PLAYER.introDone) return;
+  PLAYER.introDone = true;
+  const first = Math.floor(Math.random() * PLAYER.list.length);
+  const el = playerEl();
+  PLAYER.idx = first;
+  el.src = PLAYER.list[first].url;
+  el.play().then(() => { playerRoute(); playerSync(); }).catch(() => { el.pause(); playerIntroShow(); });
+}
+
+function playerIntroShow() {
+  const touch = matchMedia("(pointer: coarse)").matches;
+  const css = document.createElement("style");
+  css.textContent = `
+    #dw-intro{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+      background:radial-gradient(ellipse at 50% 55%,rgba(15,15,15,.25),rgba(15,15,15,.82) 70%);cursor:pointer;
+      -webkit-user-select:none;user-select:none;transition:opacity .45s ease}
+    #dw-intro.out{opacity:0;pointer-events:none}
+    #dw-intro svg.nl{height:34px;width:auto;color:#F7343D}
+    #dw-intro .t{font:900 15px 'Arial Black',Arial,sans-serif;letter-spacing:-.07em;color:#fff;transform:scaleX(1.5);opacity:.85}
+    #dw-intro .go{width:92px;height:92px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;
+      font-size:30px;color:#fff;padding-left:6px;box-sizing:border-box;position:relative}
+    #dw-intro .go::before,#dw-intro .go::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid #F7343D;
+      animation:dwRing 2.4s ease-out infinite;opacity:0}
+    #dw-intro .go::after{animation-delay:1.2s}
+    @keyframes dwRing{0%{transform:scale(1);opacity:.9}100%{transform:scale(2.4);opacity:0}}
+    #dw-intro .s{font:700 15px system-ui,-apple-system,sans-serif;color:#fff;text-align:center}
+    #dw-intro .s small{display:block;margin-top:6px;font-weight:500;font-size:12px;opacity:.6}`;
+  document.head.appendChild(css);
+  const nl = typeof NL_LOGO_PATHS !== "undefined" && NL_LOGO_PATHS.length
+    ? `<svg class="nl" viewBox="0 0 1080 194"><g fill="currentColor">${NL_LOGO_PATHS.map(d => `<path d="${d}"/>`).join("")}</g></svg>` : "";
+  const box = document.createElement("div");
+  box.id = "dw-intro";
+  box.innerHTML = `${nl}<div class="t">DOT WAVES</div><div class="go">▶</div>
+    <div class="s">${touch ? "Коснись" : "Кликни"} — включится звук<small>волны играют под музыку${touch ? " · води пальцем по волнам" : ""}</small></div>`;
+  document.body.appendChild(box);
+  const start = e => {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    window.removeEventListener("keydown", start, true);
+    box.classList.add("out");
+    setTimeout(() => box.remove(), 500);
+    playerPlay();
+    if (touch && typeof window.dwSay === "function") setTimeout(() => window.dwSay("Проведи пальцем по волнам 〰"), 900);
+  };
+  box.addEventListener("pointerdown", start, { once: true });
+  window.addEventListener("keydown", start, true);
 }

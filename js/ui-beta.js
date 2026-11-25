@@ -256,7 +256,8 @@
     const chipPad = el("span", "chip", "Геймпад");
     chipPad.title = "Xbox-геймпад для гостя: клик — открыть настройки";
     chipPad.addEventListener("click", () => showTab("live"));
-    put(gChips, chipLive, chipSound, chipMidi, chipPad);
+    const pmChips = typeof playerChips === "function" ? playerChips() : [];   // плеер: ▶/⏸ трек, ⏭ (player.js)
+    put(gChips, chipLive, chipSound, ...pmChips, chipMidi, chipPad);
     const liveInput = checkRow("Live input on") && checkRow("Live input on").querySelector("input");
     const micInput = checkRow("Mic input on") && checkRow("Mic input on").querySelector("input");
     chipLive.addEventListener("click", () => { if (liveInput) liveInput.click(); showTab("live"); });

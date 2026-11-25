@@ -79,10 +79,14 @@
     // ---------- верхняя строка ----------
     $(".brand span", bar).textContent = "";
     $$(".sep", bar).forEach(n => n.remove());
-    const bExport = $(".export-btn", bar), [bShow, bHelp] = $$(".icon-btn", bar);
+    // кнопки ищем по смыслу, а не по порядку: на Mac в строку добавляют новые (Снимок, Фото, Монитор…)
+    const bExport = $(".export-btn", bar), iconBtn = t => $$(".icon-btn", bar).find(b => b.textContent.trim() === t);
+    const bShow = iconBtn("Проектор"), bHelp = iconBtn("?");
     bExport.textContent = "⬇"; bExport.title = "Экспорт";
-    bShow.textContent = "⛶"; bShow.title = "Проектор";
-    bHelp.remove();
+    if (bShow) { bShow.textContent = "⛶"; bShow.title = "Проектор"; }
+    if (bHelp) bHelp.style.display = "none";
+    // остальные текстовые кнопки (Снимок, Фото, Монитор) — в стиле чипов «Камера / Звук»
+    $$(".icon-btn", bar).forEach(b => { if (b !== bShow) b.classList.add("m-chip"); });
     const chipMidi = $$(".chip", bar).find(c => c.textContent === "MIDI");
     if (chipMidi) chipMidi.remove();
     // геймпад — настройки во вкладке Live, в строке ему не хватает места
@@ -172,13 +176,46 @@
     const toast = el("div"); toast.id = "m-toast"; document.body.appendChild(toast);
     let toastT = 0;
     const say = t => { toast.textContent = t; toast.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove("on"), 2200); };
-    bShow.addEventListener("click", () => { setOpen(false); setTimeout(() => { if (document.body.classList.contains("show")) say("Двойной тап — выход из проектора"); }, 50); });
+    window.dwSay = say;   // подсказки других модулей (заставка плеера)
+    if (bShow) bShow.addEventListener("click", () => { setOpen(false); setTimeout(() => { if (document.body.classList.contains("show")) say("Двойной тап — выход из проектора"); }, 50); });
     let lastTap = 0;
     $("main").addEventListener("pointerup", () => {
       if (!document.body.classList.contains("show")) return;
       const now = performance.now();
       if (now - lastTap < 350) { toggleShowMode(); lastTap = 0; } else { lastTap = now; say("Двойной тап — выход"); }
     });
+
+    // ---------- палец по полотну — волны ----------
+    // Касание — волна-кольцо из-под пальца; ведёшь пальцем — волны тянутся следом, по ходу движения,
+    // чем быстрее — тем сильнее. Заменяет «двигать картинку пальцем» (на телефоне картинку двигают ползунками);
+    // рисование колонн (кисть, прямоугольник, ластик) работает как раньше.
+    const layer = $("#mask-layer");
+    if (layer) {
+      let touch = null;
+      const pt = e => { const r = layer.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
+      layer.addEventListener("pointerdown", e => {
+        if (tool !== "move" || isRecording) return;
+        e.stopImmediatePropagation();
+        try { layer.setPointerCapture(e.pointerId); } catch (err) {}
+        const p = pt(e);
+        touch = { id: e.pointerId, lx: p.x, ly: p.y, lt: performance.now() };
+        firePulse(p.x, p.y, 1.1);
+        if (navigator.vibrate) navigator.vibrate(8);
+      }, true);
+      layer.addEventListener("pointermove", e => {
+        if (!touch || e.pointerId !== touch.id) return;
+        e.stopImmediatePropagation();
+        const p = pt(e), now = performance.now();
+        const dx = p.x - touch.lx, dy = p.y - touch.ly, d = Math.hypot(dx, dy), dt = Math.max(1, now - touch.lt);
+        if (d < 55 && !(d > 18 && dt > 110)) return;
+        const speed = d / dt * 1000;                                   // px холста в секунду
+        firePulse(p.x, p.y, Math.min(1.9, 0.55 + speed / 1400), dx / d, dy / d, 0.7);
+        touch.lx = p.x; touch.ly = p.y; touch.lt = now;
+      }, true);
+      const end = e => { if (touch && e.pointerId === touch.id) { e.stopImmediatePropagation(); touch = null; } };
+      layer.addEventListener("pointerup", end, true);
+      layer.addEventListener("pointercancel", end, true);
+    }
 
     // ---------- экспорт: меню снизу; во время рендера держим экран включённым ----------
     $$("#export-pop button").forEach(b => b.addEventListener("click", keepAwake));

@@ -122,7 +122,7 @@
       if (KINECT.source === "kinect") { src.value = "webcam-ai"; src.dispatchEvent(new Event("change", { bubbles: true })); }
     }
     // чипы верхней строки: остаётся только камера
-    $$("#topbar .chip").forEach(c => { if (!/Камера|Kinect|Звук/.test(c.textContent)) hide(c); });
+    $$("#topbar .chip").forEach(c => { if (!c.classList.contains("pm") && !/Камера|Kinect|Звук/.test(c.textContent)) hide(c); });
     // экспорт: только MP4 и PNG кадра
     hide(recordBtn.elt);
     hide(sequenceBtn.elt.closest(".row")); hide(rowOf("PNG Export Method"));
