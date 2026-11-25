@@ -18,6 +18,7 @@ body.mobile #topbar { position: fixed; left: 0; right: 0; top: 0; height: auto; 
   padding: calc(var(--st) + 8px) 12px 8px; }
 body.mobile #topbar .brand { order: 0; margin-right: 0; }
 body.mobile #topbar .brand b { font-size: 20px; }
+body.mobile #topbar .brand svg.nl { height: 17px; }
 body.mobile #topbar .grp:has(.btn-play) { order: 1; }
 body.mobile #topbar .grp:has(.chip) { order: 2; flex: 1 1 auto; justify-content: flex-start; }
 body.mobile #topbar .export-btn { order: 3; }

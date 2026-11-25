@@ -223,7 +223,11 @@
     document.body.appendChild(pop);
 
     // ---------- верхняя строка ----------
-    const brand = el("div", "brand", "<b>NL</b><span>Dot Waves β</span>");
+    // логотип NL — те же векторные контуры, что в рамке фотобудки (sketch.js); в демо их нет — тогда буквы
+    const nlLogo = typeof NL_LOGO_PATHS !== "undefined" && NL_LOGO_PATHS.length
+      ? `<svg class="nl" viewBox="0 0 1080 194" role="img" aria-label="NL"><g fill="currentColor">${NL_LOGO_PATHS.map(d => `<path d="${d}"/>`).join("")}</g></svg>`
+      : "<b>NL</b>";
+    const brand = el("div", "brand", `${nlLogo}<span>Dot Waves β</span>`);
     const gPlay = el("div", "grp"); gPlay.appendChild(playBtn.elt);
     const tl = el("div", "timeline");
     const tlRow = frameSlider.elt.closest(".row");

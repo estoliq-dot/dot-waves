@@ -99,7 +99,7 @@ def stub_function(src, name, body):
 
 
 def demo_sketch(src):
-    src = re.sub(r"const NL_LOGO_PATHS = \[.*?\];", "const NL_LOGO_PATHS = [];", src, count=1, flags=re.S)
+    # логотип NL в демо остаётся (угол интерфейса, рамка фотобудки) — вырезается только макет афиши
     for key in ("date", "time", "title1", "title2", "venue"):
         src = re.sub(r'(\n  ' + key + r': )"[^"]*"', r'\1""', src, count=1)
     src = re.sub(r"(let layout = \{\n  show: )true", r"\1false", src, count=1)
