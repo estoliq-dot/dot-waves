@@ -37,6 +37,7 @@ function playerEl() {
   el.preload = "auto";
   el.crossOrigin = "anonymous";
   el.addEventListener("play", playerSync);
+  el.addEventListener("playing", playerBeatStart);
   el.addEventListener("pause", playerSync);
   el.addEventListener("ended", () => { if (PLAYER.autoNext) playerNext(); else playerSync(); });
   el.addEventListener("timeupdate", playerTimeUI);
@@ -83,8 +84,10 @@ async function playerPlay(i) {
   }
   PLAYER.err = "";
   playerRoute();
-  if (AUD.ctx.state === "suspended") await AUD.ctx.resume();
-  try { await el.play(); } catch (e) { PLAYER.err = "браузер не дал включить звук — нажми ▶ ещё раз"; }
+  // play() и resume() — сразу, в том же касании: любой await перед ними iPhone считает автозапуском и не даёт звук
+  const pr = el.play();
+  if (AUD.ctx.state === "suspended") AUD.ctx.resume();
+  try { await pr; } catch (e) { PLAYER.err = "браузер не дал включить звук — нажми ▶ ещё раз"; }
   playerSync();
 }
 
@@ -264,6 +267,79 @@ function playerIntroShow() {
     playerPlay();
     if (touch && typeof window.dwSay === "function") setTimeout(() => window.dwSay("Проведи пальцем по волнам 〰"), 900);
   };
-  box.addEventListener("pointerdown", start, { once: true });
+  box.addEventListener("click", start, { once: true });
   window.addEventListener("keydown", start, true);
+}
+
+// ---------- волны в такт треку ----------
+// При запуске трека анализируем сам файл (первые ~2 МБ ≈ минута музыки): низкие частоты → огибающая →
+// автокорреляция даёт BPM, сетка долей — момент сильной доли. Ставим темп волнам и выравниваем фазу
+// по текущей позиции трека. Не зависит от FPS. Только на сайте и при ручном темпе
+// (в приложении на сете темпом рулит диджей: Tap / MIDI Clock).
+const BEAT = { cache: {}, busy: {} };
+
+function playerBeatStart() {
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+  if (typeof TEMPO !== "undefined" && TEMPO.source !== "manual") return;
+  const idx = PLAYER.idx, t = PLAYER.list[idx];
+  if (!t) return;
+  if (BEAT.cache[t.url]) return playerBeatApply(BEAT.cache[t.url], idx);
+  if (BEAT.busy[t.url]) return;
+  BEAT.busy[t.url] = true;
+  playerBeatAnalyze(t.url).then(r => {
+    BEAT.busy[t.url] = false;
+    if (!r) return;
+    BEAT.cache[t.url] = r;
+    if (PLAYER.idx === idx && playerPlaying()) playerBeatApply(r, idx);
+  }).catch(() => { BEAT.busy[t.url] = false; });
+}
+
+async function playerBeatAnalyze(url) {
+  const res = await fetch(url, { headers: { Range: "bytes=0-2400000" } });
+  const raw = await res.arrayBuffer();
+  const ctx = audioEnsure();
+  const buf = await new Promise((ok, no) => ctx.decodeAudioData(raw.slice(0), ok, no));
+  const sr = buf.sampleRate, len = Math.min(buf.length, sr * 70);
+  // низкие частоты (бочка, бас) — через офлайн-фильтр
+  const off = new OfflineAudioContext(1, len, sr);
+  const src = off.createBufferSource();
+  const mono = off.createBuffer(1, len, sr), m = mono.getChannelData(0);
+  for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) m[i] += d[i] / buf.numberOfChannels; }
+  src.buffer = mono;
+  const lp = off.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 160;
+  src.connect(lp); lp.connect(off.destination); src.start();
+  const low = (await off.startRendering()).getChannelData(0);
+  // огибающая 100 раз в секунду и «насколько выросла» (onset)
+  const hop = Math.round(sr / 100), n = Math.floor(len / hop);
+  const env = new Float32Array(n), on = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let e = 0; for (let j = i * hop, k = j + hop; j < k; j++) e += low[j] * low[j]; env[i] = Math.sqrt(e / hop); }
+  for (let i = 1; i < n; i++) on[i] = Math.max(0, env[i] - env[i - 1]);
+  // автокорреляция: лаги 80…170 BPM (35…75 кадров), лёгкий приоритет середине
+  let bestL = 0, bestV = -1;
+  const score = L => { let v = 0; for (let i = L; i < n; i++) v += on[i] * on[i - L]; return v / (n - L); };
+  const sc = {};
+  for (let L = 35; L <= 75; L++) { sc[L] = score(L); const bpm = 6000 / L, w = 1 - Math.abs(bpm - 125) / 300; if (sc[L] * w > bestV) { bestV = sc[L] * w; bestL = L; } }
+  if (!bestL) return null;
+  // уточнение между кадрами (парабола по соседям)
+  const a = sc[bestL - 1] || sc[bestL], b = sc[bestL], c = sc[bestL + 1] || sc[bestL];
+  const shift = (a - 2 * b + c) ? 0.5 * (a - c) / (a - 2 * b + c) : 0;
+  const lag = bestL + Math.max(-0.5, Math.min(0.5, shift));
+  const bpm = Math.round(6000 / lag * 10) / 10;
+  // фаза: сдвиг сетки долей, на который приходится больше всего ударов
+  let bestO = 0, bestS = -1;
+  for (let o = 0; o < Math.ceil(lag); o++) {
+    let sum = 0; for (let t = o; t < n; t += lag) sum += on[Math.round(t)] || 0;
+    if (sum > bestS) { bestS = sum; bestO = o; }
+  }
+  return { bpm, first: bestO / 100 };     // first — время первой доли в треке, с
+}
+
+function playerBeatApply(r, idx) {
+  if (typeof setBPM === "function") setBPM(r.bpm);
+  // фаза по тому, где сейчас трек: сколько долей прошло от первой
+  const el = PLAYER.el, beat = 60 / r.bpm;
+  const pos = (el.currentTime - r.first) / beat;
+  beatPos = Math.floor(beatPos) + (((pos % 1) + 1) % 1);
+  if (typeof window.dwSay === "function") window.dwSay(`Волны в такт: ${Math.round(r.bpm)} BPM`);
+  if (typeof remoteStateSoon === "function") remoteStateSoon();
 }

@@ -117,3 +117,26 @@ body.mobile #topbar .icon-btn.m-chip { min-width: 0; font-size: 13px; font-weigh
 body.mobile #topbar .icon-btn.m-chip.on { color: #fff; background: #F7343D; border-color: #F7343D; }
 /* плеер в строке: название трека не длиннее чипа */
 body.mobile #topbar .chip.pm-play { max-width: 150px; }
+
+/* ---------- панель режимов над полотном (mobile-extras.js) ---------- */
+body.mobile main { padding-bottom: 58px !important; }
+body.mobile #m-modes { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 6; display: flex; gap: 6px; justify-content: center; }
+body.mobile #m-modes button { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 6px 8px; border-radius: 20px; border: 1px solid #2a2a2a;
+  background: rgba(21,21,21,.92); color: var(--muted); font: 600 12px system-ui, -apple-system, sans-serif; white-space: nowrap;
+  display: flex; align-items: center; justify-content: center; gap: 5px; }
+body.mobile #m-modes button i { font-style: normal; font-size: 14px; }
+body.mobile #m-modes button.on { color: #fff; border-color: #39d25a; background: rgba(31,74,40,.9); }
+body.mobile #m-modes button.rec i { color: #F7343D; }
+body.mobile #m-modes button.rec.on { border-color: #F7343D; background: #F7343D; color: #fff; }
+body.mobile #m-modes button.rec.on i { color: #fff; animation: mRec 1s steps(2) infinite; }
+@keyframes mRec { 50% { opacity: .2; } }
+body.mobile.show #m-modes { display: none; }
+/* миниатюра камеры: кнопка переворота */
+body.mobile #live-thumb { pointer-events: auto; bottom: 56px; }
+body.mobile #live-thumb .m-flip { position: absolute; right: 4px; top: 4px; width: 30px; height: 30px; min-height: 0; padding: 0;
+  border-radius: 50%; border: 0; background: rgba(0,0,0,.65); color: #fff; font-size: 17px; line-height: 30px; }
+/* холст уступает место панели режимов */
+body.mobile:not(.show) #canvas-wrap canvas.p5Canvas {
+  max-height: calc(100vh - var(--m-top) - var(--m-peek) - var(--sb) - 68px) !important;
+  max-height: calc(100dvh - var(--m-top) - var(--m-peek) - var(--sb) - 68px) !important; }
+body.mobile #m-modes button i { flex: 0 0 auto; }

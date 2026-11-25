@@ -147,20 +147,19 @@
     if (src) {
       const k = [...src.options].find(o => o.value === "kinect"); if (k) k.remove();
       if (KINECT.source === "kinect" || (src.value !== "webcam-ai" && src.value !== "webcam-diff")) { src.value = "webcam-ai"; src.dispatchEvent(new Event("change", { bubbles: true })); }
-      [...src.options].forEach(o => { o.textContent = o.value === "webcam-ai" ? "Камера · нейросеть" : "Камера · вычитание фона"; });
-      // какая камера
-      const fr = el("div", "row"); fr.appendChild(el("label", "", "Камера"));
-      const fs = el("select"); fs.innerHTML = `<option value="user">Фронтальная</option><option value="environment">Задняя</option>`;
-      fs.value = CAM.facing; fr.appendChild(fs);
-      (src.closest(".row") || src.parentElement).after(fr);
-      fs.addEventListener("change", () => {
-        CAM.facing = fs.value; store.set("dw-m-facing", fs.value);
-        // фронтальная — как в зеркале
-        const mir = $('[data-preset="Kinect Mirror"]');
-        if (mir && mir.checked !== (fs.value === "user")) mir.click();
-        if (KINECT.enabled) { liveStop(); liveStart(); }
-      });
+      // источник на телефоне не выбираем: камера просто вкл / выкл (нейросеть находит людей);
+      // фронтальная / задняя — кнопкой ⟲ на миниатюре (mobile-extras.js)
+      const r = src.closest(".row") || src.parentElement; if (r) r.style.display = "none";
     }
+    // откуда идут волны — на телефоне не нужно (источник двигают палец, наклон и живые сцены)
+    { const r = rowOf("Wave Epicenters"); if (r) r.style.display = "none"; }
+    // MIDI в Ableton — на телефоне не нужен: заголовок и всё до следующего заголовка
+    $$(".beta-pane h3").forEach(h => {
+      if (h.textContent.trim() !== "MIDI в Ableton") return;
+      let n = h.nextElementSibling;
+      while (n && n.tagName !== "H3") { const next = n.nextElementSibling; n.style.display = "none"; n = next; }
+      h.style.display = "none";
+    });
     // MIDI Clock — в Safari на iPhone нет Web MIDI
     if (!navigator.requestMIDIAccess) {
       const ts = $('[data-preset="Tempo Source"]');

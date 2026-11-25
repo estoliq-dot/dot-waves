@@ -79,7 +79,8 @@ def mobile_from_beta(beta):
         sys.exit("build_web: не нашёл ui-beta.js")
     s = s.replace(m.group(1), m.group(1) +
                   '  <!-- телефон: шторка снизу, компактная верхняя строка, сохранение через «Поделиться» -->\n'
-                  f'  <script src="{ver(s, "ui-mobile.js")}"></script>\n', 1)
+                  f'  <script src="{ver(s, "ui-mobile.js")}"></script>\n'
+                  f'  <script src="{ver(s, "mobile-extras.js")}"></script>\n', 1)
     return s
 
 
