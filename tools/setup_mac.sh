@@ -42,10 +42,11 @@ else
   fi
 fi
 
-# 4. Выкладка сайтов (необязательно): Netlify CLI
-if PATH="$HOME/.local/node/bin:/opt/homebrew/bin:/usr/local/bin:$PATH" command -v netlify >/dev/null 2>&1; then
-  echo "✓ Netlify CLI — можно ./deploy_web.sh"
+# 4. Выкладка сайтов (необязательно): Cloudflare Pages через wrangler (нужен Node.js)
+export PATH="$HOME/.local/node/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+if command -v npx >/dev/null 2>&1; then
+  echo "✓ Node.js — сайты: один раз npx wrangler login, потом ./deploy_web.sh"
 else
-  echo "· Netlify CLI нет — сайты выкладывай с другого Мака (или: brew install netlify-cli && netlify login)"
+  echo "· Node.js нет — сайты выкладывай с другого Мака (или: brew install node && npx wrangler login)"
 fi
 echo "Готово."

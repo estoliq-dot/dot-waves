@@ -126,7 +126,11 @@ const SHELL = %(shell)s;
 const CDN = ["cdn.jsdelivr.net", "storage.googleapis.com"];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // как addAll, но ответы после редиректа (mobile.html → /mobile) кладём «чистыми»
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => fetch(u).then(r => {
+    if (!r.ok) throw new Error(u + " " + r.status);
+    return c.put(u, r.redirected ? new Response(r.body, { status: r.status, statusText: r.statusText, headers: r.headers }) : r);
+  })))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -137,6 +141,9 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
   if (url.origin === location.origin) {
     e.respondWith(fetch(req).then(r => {
+      // хостинг (Cloudflare Pages) отдаёт mobile.html через редирект на /mobile — такой ответ
+      // нельзя вернуть странице как есть (iOS/Chrome покажут ошибку), поэтому пересобираем его
+      if (r.redirected) r = new Response(r.body, { status: r.status, statusText: r.statusText, headers: r.headers });
       if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return r;
     }).catch(() => caches.match(req, { ignoreSearch: req.mode === "navigate" })));

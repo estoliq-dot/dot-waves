@@ -20,3 +20,6 @@ __pycache__/
 
 # Треки плеера — тяжёлые, живут в Dropbox / на диске, в git не храним
 tracks/
+
+# Кэш wrangler (Cloudflare) — свой на каждом Маке
+.wrangler/
