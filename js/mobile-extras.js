@@ -242,7 +242,8 @@
     pane.className = "beta-pane"; pane.dataset.tab = "help"; pane.hidden = true; pane.id = "m-help";
     pane.innerHTML = `<h3>Как пользоваться</h3>` + HELP.map(([group, items]) =>
       `<div class="grp"><i>${group}</i>${items.map(([, t, d]) => `<p><b>${t}</b><span>${d}</span></p>`).join("")}</div>`).join("") +
-      `<button class="again">Показать подсказки снова</button>`;
+      `<button class="again">Показать подсказки снова</button>` +
+      (typeof DW_VERSION_LABEL === "string" ? `<p class="dw-ver">Dot Waves ${DW_VERSION_LABEL}</p>` : "");
     scroll.appendChild(pane);
     pane.querySelector(".again").addEventListener("click", () => { seen = {}; store.set("dw-help-seen", "{}"); say("Подсказки снова будут при первом нажатии"); });
     const btn = document.createElement("button");

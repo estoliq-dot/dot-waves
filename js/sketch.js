@@ -1484,7 +1484,7 @@ function renderLayout() {
 }
 
 function buildUI() {
-  ui.html("<h1>NAMELESS 4X4 · Dot Waves</h1>");
+  ui.html(`<h1>NAMELESS 4X4 · Dot Waves${typeof DW_VERSION_LABEL === "string" ? ` <small class="dw-ver">${DW_VERSION_LABEL}</small>` : ""}</h1>`);
   buildPresetUI();
   section("Image");
 

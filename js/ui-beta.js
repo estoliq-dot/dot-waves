@@ -229,7 +229,7 @@
         (typeof NL_4X4_PATH === "string" ? `<path d="${NL_4X4_PATH}" fill="#fff"/>` : "") + `</svg>`
       : "<b>NL</b>";
     // под логотипом мелко — DOT WAVES (видно на телефоне; на компьютере рядом остаётся «Dot Waves β»)
-    const brand = el("div", "brand", `<div class="nl-lock">${nlLogo}<i class="dw-cap">${[..."DOT WAVES"].map(ch => `<b>${ch === " " ? "&nbsp;" : ch}</b>`).join("")}</i></div><span>Dot Waves β</span>`);
+    const brand = el("div", "brand", `<div class="nl-lock">${nlLogo}<i class="dw-cap">${[..."DOT WAVES"].map(ch => `<b>${ch === " " ? "&nbsp;" : ch}</b>`).join("")}</i></div><span>Dot Waves β${typeof DW_VERSION === "string" ? ` <small class="dw-ver">v${DW_VERSION}</small>` : ""}</span>`);
     const gPlay = el("div", "grp"); gPlay.appendChild(playBtn.elt);
     const tl = el("div", "timeline");
     const tlRow = frameSlider.elt.closest(".row");

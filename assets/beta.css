@@ -111,3 +111,5 @@ body.show #topbar, body.show #live-thumb { display: none !important; }
 /* логотип NL 4X4 и подпись под ним (подпись — только на телефоне) */
 #topbar .brand .nl-lock { display: flex; flex-direction: column; align-items: stretch; }
 #topbar .brand .dw-cap { display: none; }
+#topbar .brand .dw-ver { font-size: 10px; opacity: .7; margin-left: 4px; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+#m-help .dw-ver { margin-top: 18px; font: 11px ui-monospace, "SF Mono", Menlo, monospace; opacity: .5; text-align: center; }
