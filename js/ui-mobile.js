@@ -101,6 +101,30 @@
     const syncTop = () => document.documentElement.style.setProperty("--m-top", bar.getBoundingClientRect().height + "px");
     new ResizeObserver(syncTop).observe(bar); syncTop();
 
+    // ---------- полотно на весь экран, без чёрных полос ----------
+    // 9:16 почти совпадает с экраном телефона, но в Safari (с панелями) экран ниже — полотно вписывалось
+    // по высоте и по бокам оставались чёрные полосы. Теперь полотно «накрывает» экран, как обложка в Reels:
+    // лишнее по краям чуть уходит за экран. Если пропорции сильно другие (телефон боком) — вписываем целиком.
+    const mainEl = $("main"), rootStyle = document.documentElement.style;
+    let fitW = 0, fitH = 0;
+    const fitCanvas = () => {
+      const r = mainEl.getBoundingClientRect();
+      if (!r.width || !r.height || !W || !H) return;
+      const cover = Math.max(r.width / W, r.height / H), contain = Math.min(r.width / W, r.height / H);
+      const s = contain / cover > 0.8 ? cover : contain;   // обрезаем не больше 20 % по одной стороне
+      const w = Math.round(W * s), h = Math.round(H * s);
+      if (w === fitW && h === fitH) return;
+      fitW = w; fitH = h;
+      rootStyle.setProperty("--cv-w", w + "px"); rootStyle.setProperty("--cv-h", h + "px");
+      document.body.classList.add("m-fit");
+    };
+    new ResizeObserver(fitCanvas).observe(mainEl);
+    addEventListener("resize", fitCanvas);
+    // формат холста могут сменить (resizeCanvas) — пересчитать
+    const cvEl = $("canvas.p5Canvas");
+    if (cvEl) new MutationObserver(fitCanvas).observe(cvEl, { attributes: true, attributeFilter: ["width", "height"] });
+    fitCanvas();
+
     // ---------- шторка ----------
     const head = el("div", "m-head");
     const grab = el("button", "m-grab"); grab.setAttribute("aria-label", "Открыть / закрыть настройки");
