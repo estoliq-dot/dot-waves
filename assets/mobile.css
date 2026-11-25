@@ -119,7 +119,6 @@ body.mobile #topbar .icon-btn.m-chip.on { color: #fff; background: #F7343D; bord
 body.mobile #topbar .chip.pm-play { max-width: 150px; }
 
 /* ---------- панель режимов над полотном (mobile-extras.js) ---------- */
-body.mobile main { padding-bottom: 58px !important; }
 body.mobile #m-modes { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 6; display: flex; gap: 6px; justify-content: center; }
 body.mobile #m-modes button { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 6px 8px; border-radius: 20px; border: 1px solid #2a2a2a;
   background: rgba(21,21,21,.92); color: var(--muted); font: 600 12px system-ui, -apple-system, sans-serif; white-space: nowrap;
@@ -135,8 +134,35 @@ body.mobile.show #m-modes { display: none; }
 body.mobile #live-thumb { pointer-events: auto; bottom: 56px; }
 body.mobile #live-thumb .m-flip { position: absolute; right: 4px; top: 4px; width: 30px; height: 30px; min-height: 0; padding: 0;
   border-radius: 50%; border: 0; background: rgba(0,0,0,.65); color: #fff; font-size: 17px; line-height: 30px; }
-/* холст уступает место панели режимов */
-body.mobile:not(.show) #canvas-wrap canvas.p5Canvas {
-  max-height: calc(100vh - var(--m-top) - var(--m-peek) - var(--sb) - 68px) !important;
-  max-height: calc(100dvh - var(--m-top) - var(--m-peek) - var(--sb) - 68px) !important; }
 body.mobile #m-modes button i { flex: 0 0 auto; }
+
+/* =====================================================
+   Кнопки парят над волнами: полотно 9:16 на весь экран (как сторис / Reels),
+   верхняя строка прозрачная, кнопки — полупрозрачное «стекло». Между кнопками палец рисует волны.
+   ===================================================== */
+body.mobile:not(.show) main { top: 0; padding: 0 !important; }
+body.mobile:not(.show) #canvas-wrap { border-radius: 0; }
+body.mobile:not(.show) #canvas-wrap canvas.p5Canvas {
+  max-width: 100vw !important;
+  max-height: calc(100vh - var(--m-peek) - var(--sb)) !important;
+  max-height: calc(100dvh - var(--m-peek) - var(--sb)) !important; }
+
+body.mobile #topbar { background: linear-gradient(to bottom, rgba(10,10,10,.6) 0%, rgba(10,10,10,.25) 70%, rgba(10,10,10,0) 100%);
+  border-bottom: 0; pointer-events: none; }
+body.mobile #topbar > *, body.mobile #topbar .grp > * { pointer-events: auto; }
+body.mobile #topbar .grp, body.mobile #topbar .timeline { pointer-events: none; }
+body.mobile #topbar button, body.mobile #topbar select, body.mobile #topbar .chip, body.mobile #topbar .bpm,
+body.mobile #topbar .icon-btn.m-chip {
+  background: rgba(18,18,18,.5); border-color: rgba(255,255,255,.12);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); }
+body.mobile #topbar .chip.on { background: rgba(31,74,40,.55); border-color: rgba(57,210,90,.55); }
+body.mobile #topbar .chip.wait { background: rgba(74,60,20,.55); }
+body.mobile #topbar .export-btn { background: rgba(120,30,30,.55); border-color: rgba(247,52,61,.45); }
+body.mobile #topbar .timeline input[type=range] { pointer-events: auto; }
+body.mobile #topbar .timeline .frame, body.mobile #topbar .bpm-unit { text-shadow: 0 1px 4px rgba(0,0,0,.9); color: rgba(255,255,255,.7); }
+body.mobile #topbar .brand svg.nl { filter: drop-shadow(0 1px 6px rgba(0,0,0,.6)); }
+/* панель режимов внизу — то же стекло */
+body.mobile #m-modes button { background: rgba(18,18,18,.5); border-color: rgba(255,255,255,.12);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); }
+body.mobile #m-modes button.on { background: rgba(31,74,40,.6); }
+body.mobile #m-modes button.rec.on { background: rgba(247,52,61,.85); }
