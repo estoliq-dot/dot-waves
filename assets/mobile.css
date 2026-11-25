@@ -166,3 +166,64 @@ body.mobile #m-modes button { background: rgba(18,18,18,.5); border-color: rgba(
   -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); }
 body.mobile #m-modes button.on { background: rgba(31,74,40,.6); }
 body.mobile #m-modes button.rec.on { background: rgba(247,52,61,.85); }
+
+/* =====================================================
+   Кнопки в стиле NAMELESS: сверху только логотип и плеер, действия — колонкой справа
+   (квадратные графитовые плашки, белые линейные иконки, подпись Arial Black капсом;
+   «включено» — красная точка NL). Бегунок фазы, Tap и BPM на экране не нужны.
+   ===================================================== */
+body.mobile.m-railed #topbar .grp:has(.btn-play), body.mobile.m-railed #topbar .timeline,
+body.mobile.m-railed #topbar .grp:has(.bpm), body.mobile.m-railed #topbar .export-btn,
+body.mobile.m-railed #topbar .icon-btn,
+body.mobile.m-railed #topbar .chip:not(.pm) { display: none !important; }
+body.mobile.m-railed #topbar { flex-wrap: nowrap; align-items: center; padding: calc(var(--st) + 10px) 12px 18px; row-gap: 0;
+  background: linear-gradient(to bottom, rgba(10,10,10,.55), rgba(10,10,10,0)); }
+body.mobile.m-railed #topbar .brand { flex: 0 0 auto; }
+body.mobile.m-railed #topbar .grp:has(.chip) { flex: 1 1 auto; justify-content: flex-end; gap: 4px; }
+body.mobile.m-railed #topbar .chip.pm { min-height: 32px; border-radius: 3px; padding: 5px 10px;
+  font: 900 11px/1 'Arial Black', Arial, sans-serif; letter-spacing: -.02em; text-transform: uppercase; color: #fff;
+  background: rgba(15,15,15,.55); border: 1px solid rgba(255,255,255,.1); }
+body.mobile.m-railed #topbar .chip.pm::before { display: none; }
+body.mobile.m-railed #topbar .chip.pm-play.on { border-color: rgba(247,52,61,.6); }
+body.mobile.m-railed #topbar .chip.pm-play { max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
+
+#m-rail { display: none; }
+body.mobile.m-railed:not(.show) #m-rail { display: flex; position: fixed; right: 10px; top: calc(var(--st) + 64px); z-index: 22;
+  flex-direction: column; gap: 7px; }
+body.mobile #m-rail button { position: relative; width: 48px; height: 48px; min-height: 0; padding: 7px 0 0; border-radius: 3px;
+  background: rgba(15,15,15,.55); border: 1px solid rgba(255,255,255,.1); color: #fff;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  display: flex; flex-direction: column; align-items: center; gap: 3px; }
+body.mobile #m-rail button svg { width: 20px; height: 20px; }
+body.mobile #m-rail button span { font: 900 6.6px/1 'Arial Black', Arial, sans-serif; letter-spacing: -.02em; text-transform: uppercase;
+  transform: scaleX(1.12); opacity: .8; white-space: nowrap; }
+body.mobile #m-rail button.on::after, body.mobile #m-rail button.wait::after { content: ""; position: absolute; top: 5px; right: 5px;
+  width: 6px; height: 6px; border-radius: 50%; background: #F7343D; }
+body.mobile #m-rail button.wait::after { background: #e8c15a; }
+
+/* нижняя панель режимов — такие же плашки */
+body.mobile #m-modes { gap: 5px; }
+body.mobile #m-modes button { border-radius: 3px; min-height: 40px; color: #fff; gap: 6px;
+  font: 900 10px/1 'Arial Black', Arial, sans-serif; letter-spacing: -.02em; text-transform: uppercase; }
+body.mobile #m-modes button i svg { width: 17px; height: 17px; display: block; }
+body.mobile #m-modes button span { opacity: .85; }
+body.mobile #m-modes button.on { background: rgba(15,15,15,.6); border-color: rgba(247,52,61,.7); }
+body.mobile #m-modes button .dot { display: block; width: 10px; height: 10px; border-radius: 50%; background: #F7343D; }
+body.mobile #m-modes button.rec.on { background: rgba(247,52,61,.85); border-color: #F7343D; }
+body.mobile #m-modes button.rec.on .dot { background: #fff; animation: mRec 1s steps(2) infinite; }
+
+/* просмотр ролика */
+#m-clip { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.82); display: flex; align-items: flex-end; }
+#m-clip .sheet { width: 100%; background: #0F0F0F; border-top: 1px solid #222; padding: 14px 16px calc(18px + var(--sb, 0px));
+  display: flex; flex-direction: column; gap: 10px; }
+#m-clip .head { display: flex; align-items: center; justify-content: space-between; }
+#m-clip .head b { font: 900 16px 'Arial Black', Arial, sans-serif; text-transform: uppercase; letter-spacing: -.03em; color: #fff; }
+#m-clip .x { min-height: 0; width: 36px; height: 36px; padding: 0; border-radius: 3px; background: #1a1a1a; border: 1px solid #2a2a2a; color: #fff; }
+#m-clip video { width: 100%; max-height: 52vh; max-height: 52dvh; object-fit: contain; background: #000; border-radius: 2px; }
+#m-clip input[type=range] { width: 100%; }
+#m-clip .time { font-size: 12px; color: #8a8a8a; text-align: center; }
+#m-clip .acts { display: flex; gap: 8px; }
+#m-clip .acts button { flex: 1; min-height: 46px; border-radius: 3px; font: 900 12px 'Arial Black', Arial, sans-serif; text-transform: uppercase;
+  letter-spacing: -.02em; background: #1a1a1a; border: 1px solid #2a2a2a; color: #fff; }
+#m-clip .acts .video { background: #F7343D; border-color: #F7343D; }
+#m-save { z-index: 80; }

@@ -14,6 +14,21 @@
   const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
                   set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 
+
+  // линейные иконки (24×24, цвет — currentColor): свои, без картинок и эмодзи
+  const SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const ICON = {
+    sound: SVG('<path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/>'),
+    snap: SVG('<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3"/>'),
+    photo: SVG('<rect x="3.5" y="5" width="17" height="14" rx="1"/><path d="M3.5 15l5-4 4 3 3-2 5 4"/><circle cx="16.5" cy="9" r="1.2"/>'),
+    lines: SVG('<path d="M3 8c3-3 6 3 9 0s6 3 9 0M3 13c3-3 6 3 9 0s6 3 9 0M3 18c3-3 6 3 9 0s6 3 9 0"/>'),
+    full: SVG('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'),
+    down: SVG('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
+    tilt: SVG('<rect x="7" y="3" width="10" height="18" rx="2" transform="rotate(-14 12 12)"/><path d="M11.5 17.5h1"/>'),
+    cam: SVG('<circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/>'),
+    rec: '<b class="dot"></b>'
+  };
+
   const FX = { tilt: false, rec: null, idleT: performance.now(), scene: null, sceneIdx: 0, hinted: {} };
   const touched = () => { FX.idleT = performance.now(); if (FX.scene) sceneStop(); };
 
@@ -26,8 +41,9 @@
     // ---------- панель режимов ----------
     const bar = document.createElement("div");
     bar.id = "m-modes";
-    bar.innerHTML = `<button data-m="tilt"><i>📱</i>Наклон</button><button data-m="cam"><i>🙋</i>Я в кадре</button>` +
-      `<button data-m="rec" class="rec"><i>●</i><span>Ролик</span></button>`;
+    bar.innerHTML = `<button data-m="tilt"><i>${ICON.tilt}</i><span>Наклон</span></button>` +
+      `<button data-m="cam"><i>${ICON.cam}</i><span>Я в кадре</span></button>` +
+      `<button data-m="rec" class="rec"><i>${ICON.rec}</i><span>Ролик</span></button>`;
     $("main").appendChild(bar);
     bar.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return;
@@ -38,6 +54,36 @@
       syncModes();
     });
     setInterval(syncModes, 500);
+
+    // ---------- колонка справа: действия строки — квадратные фирменные плашки ----------
+    // Оригинальные кнопки ui-beta остаются (их обновляет движок), колонка лишь нажимает их и показывает состояние.
+    const top = $("#topbar");
+    const orig = {
+      sound: $$(".chip", top).find(c => c.textContent.trim() === "Звук"),
+      snap: $$(".icon-btn", top).find(b => b.textContent.trim() === "Снимок"),
+      photo: $$(".icon-btn", top).find(b => b.textContent.trim() === "Фото"),
+      lines: $$(".icon-btn", top).find(b => b.textContent.trim() === "Монитор"),
+      full: $$(".icon-btn", top).find(b => b.title === "Проектор"),
+      down: $(".export-btn", top)
+    };
+    const LABEL = { sound: "Звук", snap: "Кадр", photo: "Фото", lines: "Линии", full: "Экран", down: "Экспорт" };
+    const rail = document.createElement("div");
+    rail.id = "m-rail";
+    Object.keys(LABEL).forEach(k => {
+      if (!orig[k]) return;
+      const b = document.createElement("button");
+      b.dataset.k = k;
+      b.innerHTML = `${ICON[k]}<span>${LABEL[k]}</span>`;
+      b.addEventListener("click", e => { e.stopPropagation(); touched(); orig[k].click(); });
+      rail.appendChild(b);
+    });
+    document.body.appendChild(rail);
+    document.body.classList.add("m-railed");
+    setInterval(() => $$("#m-rail button").forEach(b => {
+      const o = orig[b.dataset.k];
+      b.classList.toggle("on", !!o && o.classList.contains("on"));
+      b.classList.toggle("wait", !!o && o.classList.contains("wait"));
+    }), 300);
 
     // ---------- камера: переворот на миниатюре, задняя без зеркала ----------
     const thumb = $("#live-thumb");
@@ -192,7 +238,7 @@
       const ext = /mp4/.test(mime) ? "mp4" : "webm";
       const name = `DotWaves_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.${ext}`;
       FX.rec = null; syncModes();
-      if (blob.size > 1000) window.saveAs(blob, name);   // карточка «Поделиться / Сохранить» (ui-mobile.js)
+      if (blob.size > 1000) clipReview(blob, name);      // просмотр: выбрать кадр, сохранить кадр / видео
       else say("Ролик не записался — попробуй ещё раз");
     };
     rec.start(500);
@@ -205,6 +251,43 @@
     if (!FX.rec) return;
     clearTimeout(FX.rec.stopT);
     try { FX.rec.rec.stop(); } catch (e) {}
+  }
+
+  // ---------- просмотр ролика: бегунок по записи → «Сохранить кадр», «Сохранить видео» ----------
+  function clipReview(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const box = document.createElement("div");
+    box.id = "m-clip";
+    box.innerHTML = `<div class="sheet">
+      <div class="head"><b>Ролик</b><button class="x" aria-label="Закрыть">✕</button></div>
+      <video playsinline loop src="${url}"></video>
+      <input type="range" min="0" max="1000" step="1" value="0" aria-label="Момент ролика">
+      <div class="time">0.0 / 0.0 с · поймай момент бегунком</div>
+      <div class="acts"><button class="frame">Сохранить кадр</button><button class="video">Сохранить видео</button></div>
+    </div>`;
+    document.body.appendChild(box);
+    const v = box.querySelector("video"), r = box.querySelector("input"), t = box.querySelector(".time");
+    const show = () => { t.textContent = `${v.currentTime.toFixed(1)} / ${(v.duration || 0).toFixed(1)} с · поймай момент бегунком`; };
+    v.addEventListener("loadedmetadata", () => {
+      // у записей MediaRecorder длительность иногда Infinity, пока не дойти до конца — «пролистываем» один раз
+      if (!isFinite(v.duration)) { v.currentTime = 1e6; v.addEventListener("timeupdate", function fix() { v.removeEventListener("timeupdate", fix); v.currentTime = 0; v.play().catch(() => {}); }); }
+      else v.play().catch(() => {});
+      show();
+    });
+    v.addEventListener("timeupdate", () => { if (!r.dragging && isFinite(v.duration) && v.duration) r.value = String(Math.round(v.currentTime / v.duration * 1000)); show(); });
+    r.addEventListener("pointerdown", () => { r.dragging = true; v.pause(); });
+    r.addEventListener("input", () => { if (isFinite(v.duration)) { v.currentTime = +r.value / 1000 * v.duration; show(); } });
+    r.addEventListener("change", () => { r.dragging = false; });
+    const close = () => { v.pause(); box.remove(); URL.revokeObjectURL(url); };
+    box.querySelector(".x").addEventListener("click", close);
+    box.querySelector(".video").addEventListener("click", () => window.saveAs(blob, name));
+    box.querySelector(".frame").addEventListener("click", () => {
+      v.pause();
+      const c = document.createElement("canvas");
+      c.width = v.videoWidth; c.height = v.videoHeight;
+      c.getContext("2d").drawImage(v, 0, 0);
+      c.toBlob(b => { if (b) window.saveAs(b, name.replace(/\.(mp4|webm)$/, `_${v.currentTime.toFixed(1)}s.png`)); }, "image/png");
+    });
   }
 
   // ---------- живые сцены: 10 с без касаний ----------
