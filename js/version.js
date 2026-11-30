@@ -5,6 +5,6 @@
 // Поднял версию → строка в CHANGELOG.md с тем же номером → git tag v<номер> → git push --tags.
 // =====================================================
 
-const DW_VERSION = "0.10.3";
+const DW_VERSION = "0.10.4";
 const DW_STAGE = "beta";
 const DW_VERSION_LABEL = `v${DW_VERSION}${DW_STAGE ? " " + DW_STAGE : ""}`;
