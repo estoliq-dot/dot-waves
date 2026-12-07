@@ -92,6 +92,7 @@ function monPlace() {
 }
 
 function monToggle(on = !MON.on) {
+  if (!dwHas("monitor")) return;   // не в этой сборке (js/edition.js)
   monBuild();
   MON.on = on;
   MON.el.hidden = !on;

@@ -51,7 +51,7 @@ const REMOTE_CONTROLS = [
   ["Mic Wave Speed", "Скорость волны от звука"]
 ];
 
-function remoteLocal() { return /^(localhost|127\.0\.0\.1)$/.test(location.hostname); }
+function remoteLocal() { return dwHas("guests") && /^(localhost|127\.0\.0\.1)$/.test(location.hostname); }
 
 function remoteConnect() {
   if (!REMOTE.on || !remoteLocal() || REMOTE.ws) return;

@@ -113,9 +113,30 @@ def demo_sketch(src):
     src = stub_function(src, "renderLayout", 'const l = document.getElementById("layout-layer"); if (l) l.innerHTML = "";')
     for bad in ("ЗАНГЕЗИ", "ГОНЧАРНАЯ", "Arial Black", "Figma", "STRETCH"):
         if bad.lower() in src.lower():
-            # не страшно, но лучше знать: в демо остался след макета
-            print(f"  ! в демо-sketch.js осталось упоминание: {bad}")
+            # в публичную сборку не должно попасть ничего от макета афиши — лучше не выложить, чем выложить
+            sys.exit(f"build_web: в демо-sketch.js осталось упоминание «{bad}» — публичную сборку не собираю")
     return src
+
+
+def set_edition(out, edition):
+    """js/edition.js в сборке: какая это версия (studio / public). Исходник в корне остаётся setup."""
+    f = out / "js" / "edition.js"
+    f.write_text(must_replace(f.read_text(encoding="utf-8"), 'let DW_EDITION = "setup";',
+                              f'let DW_EDITION = "{edition}";', "строку DW_EDITION в edition.js"), encoding="utf-8")
+
+
+def check_public(demo):
+    """последняя проверка перед выкладкой демо: сборка помечена как public и урезания на месте"""
+    problems = []
+    if 'let DW_EDITION = "public";' not in (demo / "js" / "edition.js").read_text(encoding="utf-8"):
+        problems.append("edition.js не помечен как public")
+    for page in ("index.html", "mobile.html"):
+        html = (demo / page).read_text(encoding="utf-8")
+        if "js/demo.js" not in html: problems.append(f"{page}: нет js/demo.js")
+        if "js/edition.js" not in html: problems.append(f"{page}: нет js/edition.js")
+    if (demo / "beta.html").exists(): problems.append("в демо лежит beta.html")
+    if problems:
+        sys.exit("build_web: публичная сборка не прошла проверку — " + "; ".join(problems))
 
 
 SW_TEMPLATE = '''// Dot Waves · офлайн-кэш для телефона (собирается tools/build_web.py — руками не править).
@@ -204,6 +225,7 @@ def main():
     shutil.copy(ROOT / "index.html", full)
     (full / "beta.html").write_text(drop_file_hint(beta), encoding="utf-8")
     (full / "mobile.html").write_text(mobile, encoding="utf-8")
+    set_edition(full, "studio")
     write_sw(full, mobile, "full-1")
     n_tracks = copy_tracks(full)
 
@@ -222,6 +244,8 @@ def main():
     (demo / "mobile.html").write_text(demo_mobile, encoding="utf-8")
     write_sw(demo, demo_mobile, "demo-1")
     copy_tracks(demo)
+    set_edition(demo, "public")
+    check_public(demo)
 
     print(f"Готово:\n  полная → {full}  (треков в плеере: {n_tracks})\n  демо   → {demo}")
 

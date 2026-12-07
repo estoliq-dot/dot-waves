@@ -230,7 +230,7 @@
       : "<b>NL</b>";
     // под логотипом мелко — DOT WAVES (видно на телефоне; на компьютере рядом остаётся «Dot Waves β»)
     // версия: на компьютере — рядом «Dot Waves v0.x beta», на телефоне — третьей строкой под DOT WAVES
-    const verTxt = typeof DW_VERSION === "string" ? `v${DW_VERSION}${DW_STAGE ? " " + DW_STAGE : ""}` : "";
+    const verTxt = typeof DW_FULL_LABEL === "string" ? DW_FULL_LABEL : "";   // «v0.x beta · студия» (js/edition.js)
     const brand = el("div", "brand", `<div class="nl-lock">${nlLogo}<i class="dw-cap">${[..."DOT WAVES"].map(ch => `<b>${ch === " " ? "&nbsp;" : ch}</b>`).join("")}</i>` +
       (verTxt ? `<i class="dw-beta">${verTxt.toUpperCase()}</i>` : "") + `</div><span>Dot Waves${verTxt ? ` <small class="dw-ver">${verTxt}</small>` : " β"}</span>`);
     const gPlay = el("div", "grp"); gPlay.appendChild(playBtn.elt);
@@ -262,7 +262,7 @@
     chipPad.title = "Xbox-геймпад для гостя: клик — открыть настройки";
     chipPad.addEventListener("click", () => showTab("live"));
     const pmChips = typeof playerChips === "function" ? playerChips() : [];   // плеер: ▶/⏸ трек, ⏭ (player.js)
-    put(gChips, chipLive, chipSound, ...pmChips, chipMidi, chipPad);
+    put(gChips, chipLive, chipSound, ...pmChips, ...(dwHas("midiClock") ? [chipMidi] : []), ...(dwHas("gamepad") ? [chipPad] : []));
     const liveInput = checkRow("Live input on") && checkRow("Live input on").querySelector("input");
     const micInput = checkRow("Mic input on") && checkRow("Mic input on").querySelector("input");
     chipLive.addEventListener("click", () => { if (liveInput) liveInput.click(); showTab("live"); });
@@ -338,7 +338,8 @@
     document.body.appendChild(help);
     bHelp.addEventListener("click", () => { help.hidden = !help.hidden; });
 
-    put(bar, brand, gPlay, tl, el("div", "sep"), gTempo, el("div", "sep"), gChips, el("div", "sep"), gFormat, spacer, bExport, bSnap, bBooth, bMon, bShow, bHelp);
+    put(bar, brand, gPlay, tl, el("div", "sep"), gTempo, el("div", "sep"), gChips, el("div", "sep"), gFormat, spacer, bExport, bSnap,
+      ...(dwHas("booth") ? [bBooth] : []), ...(dwHas("monitor") ? [bMon] : []), bShow, bHelp);
 
     // старая секция Playback: Projector-кнопку заменила верхняя строка, пустые ряды убираем
     items("Playback").forEach(n => { if (n.isConnected && n.parentElement === ui) n.remove(); });
@@ -395,5 +396,8 @@
 
     // сразу живая картинка, а не пустой холст
     if (!img) kinectBlankField();
+
+    // убрать то, чего нет в этой сборке (js/edition.js)
+    dwEditionTweak();
   }
 })();

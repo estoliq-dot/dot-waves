@@ -243,7 +243,7 @@
     pane.innerHTML = `<h3>Как пользоваться</h3>` + HELP.map(([group, items]) =>
       `<div class="grp"><i>${group}</i>${items.map(([, t, d]) => `<p><b>${t}</b><span>${d}</span></p>`).join("")}</div>`).join("") +
       `<button class="again">Показать подсказки снова</button>` +
-      (typeof DW_VERSION_LABEL === "string" ? `<p class="dw-ver">Dot Waves ${DW_VERSION_LABEL}</p>` : "");
+      (typeof DW_FULL_LABEL === "string" ? `<p class="dw-ver">Dot Waves ${DW_FULL_LABEL}</p>` : "");
     scroll.appendChild(pane);
     pane.querySelector(".again").addEventListener("click", () => { seen = {}; store.set("dw-help-seen", "{}"); say("Подсказки снова будут при первом нажатии"); });
     const btn = document.createElement("button");
@@ -586,7 +586,7 @@
     if (idle > 6000 && !FX.hinted.finger && performance.now() > 15000) { FX.hinted.finger = true; say("Проведи пальцем по волнам"); }
     if (!FX.hinted.rec && performance.now() > 40000 && !FX.rec) { FX.hinted.rec = true; say("Сними ролик — кнопка «Ролик» внизу"); }
     // сами меняются цвет и источник — только в публичном демо; в полной версии ничего не трогаем
-    if (idle > 10000 && !FX.scene && !FX.rec && window.DW_DEMO) sceneStart();
+    if (idle > 10000 && !FX.scene && !FX.rec && dwHas("showcase")) sceneStart();
   }
 
   function sceneStart() {

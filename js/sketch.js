@@ -1484,8 +1484,8 @@ function renderLayout() {
 }
 
 function buildUI() {
-  ui.html(`<h1>NAMELESS 4X4 · Dot Waves${typeof DW_VERSION_LABEL === "string" ? ` <small class="dw-ver">${DW_VERSION_LABEL}</small>` : ""}</h1>`);
-  buildPresetUI();
+  ui.html(`<h1>NAMELESS 4X4 · Dot Waves${typeof DW_FULL_LABEL === "string" ? ` <small class="dw-ver">${DW_FULL_LABEL}</small>` : ""}</h1>`);
+  if (dwHas("presets")) buildPresetUI();   // что в какой сборке — js/edition.js
   section("Image");
 
   // Canvas Format
@@ -1619,7 +1619,7 @@ function buildUI() {
   buildObstacleUI();
   buildKinectUI();
   if (typeof buildPoseUI === "function") buildPoseUI();
-  buildGamepadUI();
+  if (dwHas("gamepad")) buildGamepadUI();
 
   section("Waves & Rhythm");
 
@@ -1769,8 +1769,8 @@ function buildUI() {
   if (typeof buildPlayerUI === "function") buildPlayerUI();
   buildAudioUI();
   if (typeof buildMidiOutUI === "function") buildMidiOutUI();
-  if (typeof buildRemoteUI === "function") buildRemoteUI();
-  buildLayoutUI();
+  if (typeof buildRemoteUI === "function" && dwHas("guests")) buildRemoteUI();
+  if (dwHas("layout")) buildLayoutUI();
 
   section("Playback & Export");
 

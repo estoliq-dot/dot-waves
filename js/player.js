@@ -224,11 +224,9 @@ function playerChipsUI() {
 // фирменная заставка поверх живых волн: первое касание / клик / клавиша запускает трек.
 // Только в публичном демо: в приложении на Маке музыкой рулит диджей, а полная (закрытая) версия —
 // рабочий инструмент для постеров, там ни заставки, ни музыки сами по себе.
-const dwShowcase = () => !!window.DW_DEMO;   // объект из js/demo.js — он есть только в демо
-
 function playerIntro() {
   if (document.readyState !== "complete") { window.addEventListener("load", playerIntro, { once: true }); return; }
-  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || !dwShowcase() || !PLAYER.list.length || PLAYER.introDone) return;
+  if (!dwHas("showcase") || !PLAYER.list.length || PLAYER.introDone) return;
   PLAYER.introDone = true;
   const first = Math.floor(Math.random() * PLAYER.list.length);
   const el = playerEl();
@@ -283,7 +281,7 @@ function playerIntroShow() {
 const BEAT = { cache: {}, busy: {} };
 
 function playerBeatStart() {
-  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+  if (!dwHas("autoTempo")) return;   // js/edition.js
   if (typeof TEMPO !== "undefined" && TEMPO.source !== "manual") return;
   const idx = PLAYER.idx, t = PLAYER.list[idx];
   if (!t) return;

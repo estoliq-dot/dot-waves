@@ -11,6 +11,7 @@ const BOOTH = { frame: true, caption: "", running: false, layer: null };
 const boothSleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function photoBooth() {
+  if (!dwHas("booth")) return;   // не в этой сборке (js/edition.js)
   if (BOOTH.running || (typeof SNAP !== "undefined" && SNAP.busy)) return;
   const cv = document.querySelector("#canvas-wrap canvas.p5Canvas");
   if (!cv) return;
