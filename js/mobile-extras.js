@@ -585,7 +585,8 @@
     // подсказки — по одной, вовремя
     if (idle > 6000 && !FX.hinted.finger && performance.now() > 15000) { FX.hinted.finger = true; say("Проведи пальцем по волнам"); }
     if (!FX.hinted.rec && performance.now() > 40000 && !FX.rec) { FX.hinted.rec = true; say("Сними ролик — кнопка «Ролик» внизу"); }
-    if (idle > 10000 && !FX.scene && !FX.rec) sceneStart();
+    // сами меняются цвет и источник — только в публичном демо; в полной версии ничего не трогаем
+    if (idle > 10000 && !FX.scene && !FX.rec && window.DW_DEMO) sceneStart();
   }
 
   function sceneStart() {
