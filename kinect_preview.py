@@ -23,7 +23,7 @@ NAMELESS dots — поле точек в стиле Dot Waves (#0F0F0F, белы
   b        — снять фон с текущего кадра (выйди из кадра, нажми b) — самое точное выделение
   n        — вернуть автофон (учится сам: всё неподвижное = фон, человек выделяется, когда двигается)
   w / s    — наклонить Kinect вверх / вниз
-  q / Esc  — выход
+  q / Esc / кнопка QUIT — выход (буквы работают и в русской раскладке: й = q, к = r …)
 
 Записи: ~/NAMELESS 4x4/Kinect Preview/<дата время>/  (all.mp4 + rgb, ir, depth, macbook, dots)
 
@@ -164,9 +164,9 @@ class Webcam:
             t_prev = now
 
     def stop(self):
+        # release() из главного потока, пока поток камеры внутри read(), может повиснуть —
+        # поэтому только просим поток остановиться; камеру отпустит сама macOS при выходе
         self.running = False
-        if self.cap is not None:
-            self.cap.release()
 
 
 def fit(img):
@@ -345,7 +345,23 @@ def label(img, title, live, fps=None):
     return img
 
 
-REC_BTN = (W * 3 - 220, 4, W * 3 - 12, BAR_H - 4)   # x1, y1, x2, y2 в строке снизу
+QUIT_BTN = (W * 3 - 150, 4, W * 3 - 12, BAR_H - 4)   # x1, y1, x2, y2 в строке снизу
+REC_BTN = (W * 3 - 370, 4, W * 3 - 162, BAR_H - 4)
+
+# Клавиши работают в любой раскладке: русская буква на той же клавише = английская
+KEYS = {}
+for _en, _ru in zip("qriadbnws", "йкшфвитцы"):
+    for _ch in (_en, _en.upper(), _ru, _ru.upper()):
+        KEYS[ord(_ch)] = _en
+KEYS[27] = "q"      # Esc
+KEYS[9] = "i"       # Tab
+
+
+def key_name(code):
+    """Код из waitKeyEx → английская буква команды (или None)."""
+    if code < 0:
+        return None
+    return KEYS.get(code) or KEYS.get(code & 0xFFFF) or KEYS.get(code & 0xFF)
 
 
 def status_panel(rec, dots, msg, tilt, auto, mode):
@@ -366,7 +382,7 @@ def status_panel(rec, dots, msg, tilt, auto, mode):
         "",
         "r  record      i  RGB/IR     a  auto",
         "d  dots mode   b  bg snapshot  n  bg auto",
-        "w/s  tilt      q  quit",
+        "w/s  tilt      q / Esc / QUIT  quit",
     ]
     for i, s in enumerate(lines):
         cv2.putText(img, s, (30, 130 + i * 36), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (200, 200, 200), 1, cv2.LINE_AA)
@@ -383,6 +399,9 @@ def bottom_bar(width, rec):
     cv2.circle(bar, (x1 + 24, (y1 + y2) // 2), 8, (255, 255, 255) if rec.on else NL_RED, -1, cv2.LINE_AA)
     cv2.putText(bar, "STOP" if rec.on else "REC", (x1 + 44, y2 - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.75,
                 (255, 255, 255), 2, cv2.LINE_AA)
+    x1, y1, x2, y2 = QUIT_BTN
+    cv2.rectangle(bar, (x1, y1), (x2, y2), (60, 60, 60), -1, cv2.LINE_AA)
+    cv2.putText(bar, "QUIT", (x1 + 36, y2 - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.75, (255, 255, 255), 2, cv2.LINE_AA)
     return bar
 
 
@@ -601,6 +620,11 @@ def main():
     dots = Dots()
     rec = Recorder()
     clicks = []
+    # выход по сигналу (Завершить в Dock, kill, Ctrl-C в Терминале) — тоже аккуратный
+    quit_flag = {"on": False}
+    import signal
+    for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+        signal.signal(sig, lambda *_: quit_flag.update(on=True))
 
     def on_mouse(event, x, y, flags, param):
         if event == cv2.EVENT_LBUTTONUP:
@@ -662,45 +686,62 @@ def main():
                 rec.write(full, panels)
             cv2.imshow(WIN, full)
 
-            k = cv2.waitKey(15) & 0xFF
-            if k in (ord("q"), 27) or cv2.getWindowProperty(WIN, cv2.WND_PROP_VISIBLE) < 1:
+            k = key_name(cv2.waitKeyEx(15))
+            if k == "q" or quit_flag["on"] or window_closed():
                 break
 
-            # клик по кнопке REC (координаты — в пикселях картинки)
+            # клики по кнопкам REC и QUIT (координаты — в пикселях картинки)
             while clicks:
                 x, y = clicks.pop(0)
-                x1, y1, x2, y2 = REC_BTN
-                if x1 <= x <= x2 and grid.shape[0] + y1 <= y <= grid.shape[0] + y2:
+                y -= grid.shape[0]
+                if in_btn(REC_BTN, x, y):
                     toggle_rec((full.shape[1], full.shape[0]))
-            if k == ord("r"):
+                elif in_btn(QUIT_BTN, x, y):
+                    quit_flag["on"] = True
+            if k == "r":
                 toggle_rec((full.shape[1], full.shape[0]))
 
-            switch = k in (ord("i"), 9) or (auto and now - last_switch > AUTO_PERIOD)
-            if k == ord("a"):
+            switch = k == "i" or (auto and now - last_switch > AUTO_PERIOD)
+            if k == "a":
                 auto = not auto
                 last_switch = now
             if switch:
                 kin.set_mode("ir" if mode == "rgb" else "rgb")
                 last_switch = now
-            if k == ord("d"):
+            if k == "d":
                 dots.mode = "body" if dots.mode == "void" else "void"
-            if k == ord("b"):
+            if k == "b":
                 msg, msg_until = dots.toggle_background(depth_mm), now + 4
-            if k == ord("n"):
+            if k == "n":
                 dots.reset_background()
                 msg, msg_until = "background: auto (relearning)", now + 4
-            if k in (ord("w"), ord("s")):
-                tilt = max(-27, min(27, tilt + (5 if k == ord("w") else -5)))
+            if k in ("w", "s"):
+                tilt = max(-27, min(27, tilt + (5 if k == "w" else -5)))
                 kin.set_tilt(tilt)
                 dots.reset_background()   # камера сдвинулась — фон учим заново
     finally:
+        # что бы ни зависло при выходе — через 3 с процесс всё равно закроется
+        threading.Timer(3.0, lambda: os._exit(0)).start()
         if rec.on:
-            print("saved:", rec.stop())
+            print("saved:", rec.stop())   # запись дописываем первой, чтобы файл не побился
         cam.stop()
         kin.stop()
         cv2.destroyAllWindows()
         cv2.waitKey(1)
         os._exit(0)
+
+
+def in_btn(btn, x, y):
+    x1, y1, x2, y2 = btn
+    return x1 <= x <= x2 and y1 <= y <= y2
+
+
+def window_closed():
+    """Красная кнопка окна: окно стало невидимым или его уже нет (тогда OpenCV бросает ошибку)."""
+    try:
+        return cv2.getWindowProperty(WIN, cv2.WND_PROP_VISIBLE) < 1
+    except cv2.error:
+        return True
 
 
 if __name__ == "__main__":
