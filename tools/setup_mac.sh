@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.." || exit 1
 echo "Dot Waves · подготовка Мака ($(uname -m))"
 
 # 1. Приложения: снять метку «скачано» и подписать локально (подпись в git не хранится)
-for app in "Dot Waves.app" "Dot Waves Beta.app"; do
+for app in "Dot Waves Студия.app" "Dot Waves Сетап.app"; do
   [ -d "$app" ] || continue
   chmod +x "$app/Contents/MacOS/DotWaves"
   xattr -cr "$app"

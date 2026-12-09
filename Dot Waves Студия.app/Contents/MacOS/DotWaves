@@ -1,5 +1,6 @@
 #!/bin/bash
-# NAMELESS 4X4 · Dot Waves Beta — запускатель нового интерфейса (beta.html).
+# NAMELESS 4X4 · Dot Waves Студия — постеры и анимации к ним (как закрытый сайт).
+# Всё для вечеринки свёрнуто во вкладку «Вечеринка». Пара — «Dot Waves Сетап». Что где — js/edition.js.
 #   • локальный сервер страницы (http://localhost:8765)
 #   • мост к Kinect — если он воткнут (в том числе после запуска)
 #   • отдельное окно Chrome без вкладок
@@ -13,7 +14,7 @@ cd "$DIR" || { osascript -e 'display alert "Dot Waves" message "Не найде�
 
 PORT=8765
 URL="http://localhost:$PORT"
-PAGE="$URL/beta.html"     # бета-интерфейс (обычный — index.html), движок тот же
+PAGE="$URL/beta.html?studio"     # сборка «студия» (?studio работает только на Маке)
 PROFILE="$HOME/Library/Application Support/NamelessDotWaves"
 PY=/usr/bin/python3
 DEBUG_PORT=9223                             # отладка Chrome — только для сторожа окна, только 127.0.0.1

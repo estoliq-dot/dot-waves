@@ -2,9 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Dot Waves</string>
-  <key>CFBundleDisplayName</key><string>Dot Waves</string>
-  <key>CFBundleIdentifier</key><string>com.nameless4x4.dotwaves</string>
+  <key>CFBundleName</key><string>Dot Waves Студия</string>
+  <key>CFBundleDisplayName</key><string>Dot Waves Студия</string>
+  <key>CFBundleIdentifier</key><string>com.nameless4x4.dotwaves.studio</string>
   <key>CFBundleExecutable</key><string>DotWaves</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>

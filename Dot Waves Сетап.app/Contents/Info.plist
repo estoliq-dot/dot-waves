@@ -3,15 +3,15 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>Dot Waves Beta</string>
+	<string>Dot Waves Сетап</string>
 	<key>CFBundleExecutable</key>
 	<string>DotWaves</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.nameless4x4.dotwaves.beta</string>
+	<string>com.nameless4x4.dotwaves.setup</string>
 	<key>CFBundleName</key>
-	<string>Dot Waves Beta</string>
+	<string>Dot Waves Сетап</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

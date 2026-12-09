@@ -1,5 +1,6 @@
 #!/bin/bash
-# NAMELESS 4X4 · Dot Waves — запускатель.
+# NAMELESS 4X4 · Dot Waves Сетап — для вечеринки: всё открыто (Kinect, гости, MIDI, геймпад…).
+# Пара — «Dot Waves Студия» (постеры): тот же движок и интерфейс, вечеринка свёрнута. Что где — js/edition.js.
 #   • локальный сервер страницы (http://localhost:8765)
 #   • мост к Kinect — если он воткнут (в том числе после запуска)
 #   • отдельное окно Chrome без вкладок
@@ -13,6 +14,7 @@ cd "$DIR" || { osascript -e 'display alert "Dot Waves" message "Не найде�
 
 PORT=8765
 URL="http://localhost:$PORT"
+PAGE="$URL/beta.html"     # сборка «сетап»
 PROFILE="$HOME/Library/Application Support/NamelessDotWaves"
 PY=/usr/bin/python3
 DEBUG_PORT=9223                             # отладка Chrome — только для сторожа окна, только 127.0.0.1
@@ -54,12 +56,12 @@ start_bridge
 # 3. окно Dot Waves (отдельный профиль Chrome: пресеты и разрешения хранятся в нём)
 CHROME="/Applications/Google Chrome.app"
 if [ ! -d "$CHROME" ]; then
-  open "$URL"
+  open "$PAGE"
   osascript -e 'display notification "Chrome не найден — открыл в браузере по умолчанию. Сервер выключится через 6 часов." with title "Dot Waves"'
   sleep 21600; exit 0
 fi
 open -na "$CHROME" --args \
-  --app="$URL" \
+  --app="$PAGE" \
   --user-data-dir="$PROFILE" \
   --no-first-run --no-default-browser-check \
   --remote-debugging-port=$DEBUG_PORT \

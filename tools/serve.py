@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Локальный сервер Dot Waves (его запускают приложения Dot Waves / Dot Waves Beta).
+Локальный сервер Dot Waves (его запускают приложения Dot Waves Студия / Dot Waves Сетап).
 
   • отдаёт страницы и код с запретом кэша — браузер всегда берёт свежую версию
   • POST /snap  — сохраняет снимок экрана (PNG) в ~/NAMELESS 4x4/Dot Waves/

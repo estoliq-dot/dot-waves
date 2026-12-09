@@ -114,3 +114,8 @@ body.show #topbar, body.show #live-thumb { display: none !important; }
 #topbar .brand .dw-ver { font-size: 10px; opacity: .7; margin-left: 4px; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 #m-help .dw-ver { margin-top: 18px; font: 11px ui-monospace, "SF Mono", Menlo, monospace; opacity: .5; text-align: center; }
 #topbar .brand .dw-beta { display: none; }
+
+/* студия (js/edition.js): всё для вечеринки — во вкладке «Вечеринка»; её кнопки наверху видны, пока она открыта */
+body.dw-studio:not(.dw-party-open) #topbar [data-party] { display: none !important; }
+.beta-tabs button.dw-party-tab:not(.active) { opacity: .55; border-style: dashed; }
+.beta-pane .dw-party-note { margin: 0 0 10px; font-size: 11px; line-height: 1.4; opacity: .6; }
