@@ -14,6 +14,9 @@ _archive/
 # Python
 __pycache__/
 *.pyc
+# Python с OpenCV для Kinect Preview — свой на каждом Маке, ставится заново:
+#   /usr/bin/python3 -m venv .venv && .venv/bin/pip install "numpy<1.22" "opencv-python==4.8.1.78"
+.venv/
 
 # Подпись приложений — своя на каждом Маке, ставит tools/setup_mac.sh
 *.app/Contents/_CodeSignature/

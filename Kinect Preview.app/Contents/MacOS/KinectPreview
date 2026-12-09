@@ -1,0 +1,13 @@
+#!/bin/bash
+# Kinect Preview — запускатель. Скрипт и .venv должны лежать рядом с приложением.
+APP="$(cd "$(dirname "$0")/../.." && pwd)"
+DIR="$(dirname "$APP")"
+LOG="$HOME/Library/Logs/KinectPreview.log"
+exec >>"$LOG" 2>&1
+echo "=== $(date '+%F %T') старт: $DIR"
+cd "$DIR" || exit 1
+if [ ! -x .venv/bin/python ]; then
+  osascript -e 'display alert "Kinect Preview" message "Рядом с приложением нет папки .venv с Python."'
+  exit 1
+fi
+exec .venv/bin/python kinect_preview.py
